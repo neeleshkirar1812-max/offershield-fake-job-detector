@@ -24,9 +24,9 @@ export function Navbar() {
 
   return (
     <header className="no-print sticky top-0 z-40 border-b border-slate-800/80 bg-[#090d16]/85 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-3 group">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-lg shadow-sky-500/20 ring-1 ring-white/15 transition group-hover:scale-105">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5 group">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-lg shadow-sky-500/20 ring-1 ring-white/15 transition group-hover:scale-105">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
@@ -34,11 +34,11 @@ export function Navbar() {
               <span className="text-base font-bold tracking-tight text-white">
                 OfferShield
               </span>
-              <span className="hidden rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-300 sm:inline-block">
+              <span className="hidden rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-300 xl:inline-block">
                 Fresher Guard
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="hidden text-[11px] text-slate-400 md:block">
               Fake Job &amp; Offer Letter Forensics
             </p>
           </div>
@@ -56,13 +56,13 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition sm:text-sm ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition lg:px-3 lg:py-2 lg:text-[13px] ${
                   active
                     ? "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30"
                     : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
                 <span>{item.label}</span>
               </Link>
             );

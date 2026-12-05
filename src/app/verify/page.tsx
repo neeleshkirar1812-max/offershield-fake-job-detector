@@ -132,7 +132,7 @@ export default function VerifyPage() {
             <button
               type="submit"
               disabled={checking || !emailOrDomain.trim()}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
             >
               {checking ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
