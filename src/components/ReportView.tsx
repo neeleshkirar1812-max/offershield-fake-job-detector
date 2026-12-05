@@ -42,10 +42,12 @@ interface ReportViewProps {
 }
 
 const SEVERITY_BADGE: Record<Severity, string> = {
-  CRITICAL: "border-red-500/40 bg-red-500/15 text-red-300",
-  HIGH: "border-orange-500/40 bg-orange-500/15 text-orange-300",
-  MEDIUM: "border-yellow-500/40 bg-yellow-500/15 text-yellow-300",
-  LOW: "border-sky-500/40 bg-sky-500/15 text-sky-300",
+  CRITICAL:
+    "border-red-500/40 bg-red-500/10 text-red-700 dark:bg-red-500/15 dark:text-red-300",
+  HIGH: "border-orange-500/40 bg-orange-500/10 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300",
+  MEDIUM:
+    "border-yellow-500/40 bg-yellow-500/10 text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-300",
+  LOW: "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
 };
 
 export function ReportView({
@@ -155,20 +157,20 @@ export function ReportView({
   return (
     <section className="space-y-6">
       {/* Top Verdict Card */}
-      <div className="print-card rounded-2xl border border-slate-800 bg-[#111827]/95 p-6 shadow-2xl">
+      <div className="print-card rounded-2xl border border-slate-200 bg-white p-6 shadow-lg dark:border-slate-800 dark:bg-[#111827]/95 dark:shadow-2xl">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col items-center gap-6 sm:flex-row">
             <RiskGauge score={result.riskScore} level={result.riskLevel} />
             <div className="space-y-2 text-center sm:text-left">
               <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                <span className="rounded-md border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-xs font-medium text-slate-300">
+                <span className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
                   {result.detectedInputType.replace("_", " ")}
                 </span>
-                <span className="rounded-md border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-xs font-medium text-slate-300">
+                <span className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
                   Confidence: {result.confidence}
                 </span>
                 {result.resolvedCompany && (
-                  <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-300">
+                  <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-300">
                     Company: {result.resolvedCompany}
                   </span>
                 )}
@@ -177,24 +179,24 @@ export function ReportView({
               <h2 className={`text-xl font-bold sm:text-2xl ${riskStyle.text}`}>
                 {result.verdictHeadline}
               </h2>
-              <p className="max-w-2xl text-sm leading-relaxed text-slate-300">
+              <p className="max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                 {result.verdictSummary}
               </p>
 
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-1 text-xs text-slate-400 sm:justify-start">
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1 text-xs text-slate-500 dark:text-slate-400 sm:justify-start">
                 {result.resolvedEmail && (
                   <span>
-                    Email: <strong className="text-slate-200">{result.resolvedEmail}</strong>
+                    Email: <strong className="text-slate-900 dark:text-slate-200">{result.resolvedEmail}</strong>
                   </span>
                 )}
                 {result.resolvedJobTitle && (
                   <span>
-                    Role: <strong className="text-slate-200">{result.resolvedJobTitle}</strong>
+                    Role: <strong className="text-slate-900 dark:text-slate-200">{result.resolvedJobTitle}</strong>
                   </span>
                 )}
                 {result.resolvedSalary && (
                   <span>
-                    Pay Mentioned: <strong className="text-slate-200">{result.resolvedSalary}</strong>
+                    Offered Pay: <strong className="text-slate-900 dark:text-slate-200">{result.resolvedSalary}</strong>
                   </span>
                 )}
               </div>
@@ -207,7 +209,7 @@ export function ReportView({
               <button
                 type="button"
                 onClick={handleDownloadJson}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <Download className="h-3.5 w-3.5" />
                 Export JSON
@@ -215,7 +217,7 @@ export function ReportView({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <Printer className="h-3.5 w-3.5" />
                 Print Report
@@ -223,7 +225,7 @@ export function ReportView({
               {scanId && (
                 <Link
                   href={`/report/${scanId}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-300 transition hover:bg-sky-500/20"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-700 transition hover:bg-sky-500/20 dark:text-sky-300"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   Permalink
@@ -235,23 +237,23 @@ export function ReportView({
               <button
                 type="button"
                 onClick={() => setReportingOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-300 transition hover:bg-red-500/20"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-500/20 dark:text-red-300"
               >
                 <Flag className="h-3.5 w-3.5" />
                 Report Scammer Contact
               </button>
 
               {scanId && (
-                <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/80 px-2 py-1 text-xs">
-                  <span className="text-slate-400">Accurate?</span>
+                <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs dark:border-slate-800 dark:bg-slate-900/80">
+                  <span className="text-slate-500 dark:text-slate-400">Accurate?</span>
                   <button
                     type="button"
                     onClick={() => handleFeedback("CONFIRMED_SCAM")}
                     title="Confirm Scam"
                     className={`rounded p-1 transition ${
                       feedback === "CONFIRMED_SCAM"
-                        ? "bg-red-500/20 text-red-300"
-                        : "text-slate-400 hover:text-white"
+                        ? "bg-red-500/20 text-red-700 dark:text-red-300"
+                        : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                     }`}
                   >
                     <ThumbsDown className="h-3.5 w-3.5" />
@@ -262,8 +264,8 @@ export function ReportView({
                     title="Mark Legitimate"
                     className={`rounded p-1 transition ${
                       feedback === "LEGITIMATE"
-                        ? "bg-emerald-500/20 text-emerald-300"
-                        : "text-slate-400 hover:text-white"
+                        ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                        : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                     }`}
                   >
                     <ThumbsUp className="h-3.5 w-3.5" />
@@ -276,15 +278,15 @@ export function ReportView({
 
         {/* Community Threat Match Alert */}
         {communityMatches.length > 0 && (
-          <div className="mt-5 rounded-xl border border-red-500/50 bg-red-950/40 p-4">
+          <div className="mt-5 rounded-xl border border-red-500/40 bg-red-50 p-4 dark:border-red-500/50 dark:bg-red-950/40">
             <div className="flex items-start gap-3">
-              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400" />
               <div className="space-y-1 text-sm">
-                <p className="font-semibold text-red-200">
+                <p className="font-semibold text-red-800 dark:text-red-200">
                   Community Registry Alert: Contact Previously Reported by Job Seekers
                 </p>
                 {communityMatches.map((m) => (
-                  <p key={m.id} className="text-xs text-red-200/90">
+                  <p key={m.id} className="text-xs text-red-700 dark:text-red-200/90">
                     <span className="font-mono font-semibold">{m.reportedEntity}</span>{" "}
                     ({m.entityType}) • Reported {m.reportCount}x — {m.notes}
                   </p>
@@ -298,10 +300,12 @@ export function ReportView({
         {reportingOpen && (
           <form
             onSubmit={handleCommunityReport}
-            className="no-print mt-5 grid gap-3 rounded-xl border border-slate-700 bg-[#0b111e] p-4 sm:grid-cols-4"
+            className="no-print mt-5 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-[#0b111e] sm:grid-cols-4"
           >
             <div>
-              <label className="mb-1 block text-xs text-slate-400">Entity Type</label>
+              <label className="mb-1 block text-xs text-slate-600 dark:text-slate-400">
+                Entity Type
+              </label>
               <select
                 value={reportType}
                 onChange={(e) =>
@@ -309,7 +313,7 @@ export function ReportView({
                     e.target.value as "EMAIL" | "DOMAIN" | "PHONE" | "TELEGRAM" | "UPI"
                   )
                 }
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               >
                 <option value="EMAIL">Recruiter Email</option>
                 <option value="DOMAIN">Fake Domain</option>
@@ -319,7 +323,7 @@ export function ReportView({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-400">
+              <label className="mb-1 block text-xs text-slate-600 dark:text-slate-400">
                 Scam Contact / UPI / Domain
               </label>
               <input
@@ -327,11 +331,11 @@ export function ReportView({
                 value={reportEntity}
                 onChange={(e) => setReportEntity(e.target.value)}
                 placeholder="e.g. fakehr@gmail.com"
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs text-slate-400">
+              <label className="mb-1 block text-xs text-slate-600 dark:text-slate-400">
                 Short Note (What fee or trick was used?)
               </label>
               <div className="flex gap-2">
@@ -339,7 +343,7 @@ export function ReportView({
                   type="text"
                   value={reportNotes}
                   onChange={(e) => setReportNotes(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 />
                 <button
                   type="submit"
@@ -357,8 +361,8 @@ export function ReportView({
       {/* Category Breakdown + Domain & Email Forensics */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* 7-Axis Breakdown */}
-        <div className="print-card rounded-2xl border border-slate-800 bg-[#111827] p-5 lg:col-span-7">
-          <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-300">
+        <div className="print-card min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-7">
+          <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             7-Axis Risk Vector Breakdown
           </h3>
           <div className="space-y-3.5">
@@ -374,16 +378,21 @@ export function ReportView({
               return (
                 <div key={cat.key} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-200">{cat.label}</span>
-                    <span className="font-mono text-slate-400">
+                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                      {cat.label}
+                    </span>
+                    <span className="font-mono text-slate-500 dark:text-slate-400">
                       {cat.score}/{cat.maxScore} pts{" "}
-                      {cat.findingsCount > 0 && `(${cat.findingsCount} flag${cat.findingsCount > 1 ? "s" : ""})`}
+                      {cat.findingsCount > 0 &&
+                        `(${cat.findingsCount} flag${cat.findingsCount > 1 ? "s" : ""})`}
                     </span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${barColor}`}
-                      style={{ width: `${Math.max(cat.percentage, cat.score > 0 ? 6 : 2)}%` }}
+                      style={{
+                        width: `${Math.max(cat.percentage, cat.score > 0 ? 6 : 2)}%`,
+                      }}
                     />
                   </div>
                 </div>
@@ -393,28 +402,28 @@ export function ReportView({
         </div>
 
         {/* Domain & Email Header Forensics */}
-        <div className="print-card rounded-2xl border border-slate-800 bg-[#111827] p-5 lg:col-span-5">
+        <div className="print-card min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-5">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300">
-              <Globe className="h-4 w-4 text-sky-400" />
+            <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+              <Globe className="h-4 w-4 text-sky-600 dark:text-sky-400" />
               Domain &amp; Identity Forensics
             </h3>
-            <span className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-mono text-slate-400">
+            <span className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[10px] text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
               DNS: {result.domainIntel.lookupStatus}
             </span>
           </div>
 
           <div className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg border border-slate-800 bg-[#0b111e] p-2.5">
-                <p className="text-slate-400">Primary Domain</p>
-                <p className="mt-0.5 truncate font-mono font-semibold text-slate-100">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-[#0b111e]">
+                <p className="text-slate-500 dark:text-slate-400">Primary Domain</p>
+                <p className="mt-0.5 truncate font-mono font-semibold text-slate-900 dark:text-slate-100">
                   {result.domainIntel.domain || "None extracted"}
                 </p>
               </div>
-              <div className="rounded-lg border border-slate-800 bg-[#0b111e] p-2.5">
-                <p className="text-slate-400">Domain Age (RDAP)</p>
-                <p className="mt-0.5 font-mono font-semibold text-slate-100">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-[#0b111e]">
+                <p className="text-slate-500 dark:text-slate-400">Domain Age (RDAP)</p>
+                <p className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
                   {result.domainIntel.domainAgeDays !== null
                     ? `${result.domainIntel.domainAgeDays} days (${result.domainIntel.domainCreatedAt})`
                     : result.domainIntel.isFreeWebmail
@@ -470,10 +479,10 @@ export function ReportView({
             </div>
 
             {result.domainIntel.notes.length > 0 && (
-              <ul className="space-y-1 rounded-lg border border-slate-800 bg-[#0b111e] p-3 text-slate-300">
+              <ul className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-3 text-slate-700 dark:border-slate-800 dark:bg-[#0b111e] dark:text-slate-300">
                 {result.domainIntel.notes.map((n, i) => (
                   <li key={i} className="flex items-start gap-2">
-                    <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
+                    <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500 dark:bg-sky-400" />
                     <span>{n}</span>
                   </li>
                 ))}
@@ -481,26 +490,28 @@ export function ReportView({
             )}
 
             {result.entities.emailHeaders && (
-              <div className="rounded-lg border border-slate-800 bg-[#0b111e] p-3 space-y-1">
-                <p className="flex items-center gap-1.5 font-semibold text-slate-200">
-                  <Mail className="h-3.5 w-3.5 text-sky-400" />
+              <div className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#0b111e]">
+                <p className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
+                  <Mail className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
                   Email Header Inspection
                 </p>
                 {result.entities.emailHeaders.from && (
-                  <p className="truncate font-mono text-[11px] text-slate-400">
+                  <p className="truncate font-mono text-[11px] text-slate-600 dark:text-slate-400">
                     From: {result.entities.emailHeaders.from}
                   </p>
                 )}
                 {result.entities.emailHeaders.replyTo && (
-                  <p className="truncate font-mono text-[11px] text-slate-400">
+                  <p className="truncate font-mono text-[11px] text-slate-600 dark:text-slate-400">
                     Reply-To: {result.entities.emailHeaders.replyTo}{" "}
                     {result.entities.emailHeaders.replyToMismatch && (
-                      <span className="font-bold text-red-400">[MISMATCH]</span>
+                      <span className="font-bold text-red-600 dark:text-red-400">
+                        [MISMATCH]
+                      </span>
                     )}
                   </p>
                 )}
                 {result.entities.emailHeaders.authFailure && (
-                  <p className="font-semibold text-red-400">
+                  <p className="font-semibold text-red-600 dark:text-red-400">
                     Authentication failure (SPF/DKIM/DMARC failed)
                   </p>
                 )}
@@ -512,8 +523,8 @@ export function ReportView({
 
       {/* Evidence Highlighting + Findings */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="print-card rounded-2xl border border-slate-800 bg-[#111827] p-5 lg:col-span-6">
-          <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-300">
+        <div className="print-card min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-6">
+          <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             Forensic Evidence Highlighting
           </h3>
           <EvidenceHighlighter
@@ -524,14 +535,14 @@ export function ReportView({
           />
         </div>
 
-        <div className="print-card rounded-2xl border border-slate-800 bg-[#111827] p-5 lg:col-span-6 space-y-5">
+        <div className="print-card min-w-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-6">
           <div>
-            <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300">
-              <AlertTriangle className="h-4 w-4 text-orange-400" />
+            <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+              <AlertTriangle className="h-4 w-4 text-orange-500 dark:text-orange-400" />
               Detected Red Flags ({result.findings.length})
             </h3>
             {result.findings.length === 0 ? (
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-50 p-4 text-sm text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
                 No scam patterns matched our rule library. Always double-check the official careers page before sharing personal data.
               </div>
             ) : (
@@ -544,8 +555,8 @@ export function ReportView({
                       onClick={() => setActiveFindingId(f.id)}
                       className={`cursor-pointer rounded-xl border p-3.5 transition ${
                         selected
-                          ? "border-sky-500/60 bg-slate-800/80"
-                          : "border-slate-800 bg-[#0b111e] hover:border-slate-700"
+                          ? "border-sky-500 bg-sky-50/70 dark:border-sky-500/60 dark:bg-slate-800/80"
+                          : "border-slate-200 bg-slate-50 hover:border-slate-300 dark:border-slate-800 dark:bg-[#0b111e] dark:hover:border-slate-700"
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -560,18 +571,18 @@ export function ReportView({
                           {f.ruleCode}
                         </span>
                       </div>
-                      <h4 className="mt-2 text-sm font-semibold text-white">
+                      <h4 className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
                         {f.title}
                       </h4>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                         {f.description}
                       </p>
                       {f.matchText && (
-                        <p className="mt-2 rounded bg-slate-900 px-2.5 py-1.5 font-mono text-[11px] text-amber-200">
+                        <p className="mt-2 rounded bg-amber-100/70 px-2.5 py-1.5 font-mono text-[11px] text-amber-900 dark:bg-slate-900 dark:text-amber-200">
                           Matched: &ldquo;{f.matchText}&rdquo;
                         </p>
                       )}
-                      <p className="mt-2 text-xs text-sky-300">
+                      <p className="mt-2 text-xs text-sky-700 dark:text-sky-300">
                         <strong>What to do:</strong> {f.advice}
                       </p>
                     </div>
@@ -583,7 +594,7 @@ export function ReportView({
 
           {result.positiveSignals.length > 0 && (
             <div>
-              <h3 className="mb-2.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+              <h3 className="mb-2.5 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                 <ShieldCheck className="h-4 w-4" />
                 Positive Legitimacy Signals ({result.positiveSignals.length})
               </h3>
@@ -591,12 +602,16 @@ export function ReportView({
                 {result.positiveSignals.map((sig) => (
                   <div
                     key={sig.id}
-                    className="flex items-start gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 text-xs"
+                    className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-50/70 p-3 text-xs dark:border-emerald-500/25 dark:bg-emerald-500/5"
                   >
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     <div>
-                      <p className="font-semibold text-emerald-200">{sig.title}</p>
-                      <p className="text-slate-300">{sig.description}</p>
+                      <p className="font-semibold text-emerald-900 dark:text-emerald-200">
+                        {sig.title}
+                      </p>
+                      <p className="text-slate-700 dark:text-slate-300">
+                        {sig.description}
+                      </p>
                     </div>
                   </div>
                 ))}
@@ -608,8 +623,8 @@ export function ReportView({
 
       {/* Extracted Entities + Recommendations + Safe Reply */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="print-card rounded-2xl border border-slate-800 bg-[#111827] p-5 lg:col-span-5 space-y-4">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+        <div className="print-card min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-5">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
             Extracted Indicators &amp; Entities
           </h3>
           <EntityGroup label="Emails" items={result.entities.emails} />
@@ -621,18 +636,18 @@ export function ReportView({
           <EntityGroup label="URLs" items={result.entities.urls} />
         </div>
 
-        <div className="print-card rounded-2xl border border-slate-800 bg-[#111827] p-5 lg:col-span-7 space-y-5">
+        <div className="print-card min-w-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-7">
           <div>
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-300">
+            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
               Recommended Safety Actions
             </h3>
             <ul className="space-y-2">
               {result.recommendations.map((rec, i) => (
                 <li
                   key={i}
-                  className="flex items-start gap-2.5 rounded-xl border border-slate-800 bg-[#0b111e] p-3 text-xs leading-relaxed text-slate-200"
+                  className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-[#0b111e] dark:text-slate-200"
                 >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-500/20 text-[11px] font-bold text-sky-300">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-[11px] font-bold text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
                     {i + 1}
                   </span>
                   <span>{rec}</span>
@@ -643,31 +658,35 @@ export function ReportView({
 
           <div className="no-print">
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                 Copyable Verification / Safe Refusal Reply
               </h3>
               <button
                 type="button"
                 onClick={handleCopyReply}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <Copy className="h-3 w-3" />
                 Copy
               </button>
             </div>
-            <pre className="whitespace-pre-wrap rounded-xl border border-slate-800 bg-[#0b111e] p-3.5 font-mono text-xs leading-relaxed text-slate-300">
+            <pre className="whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-3.5 font-mono text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-[#0b111e] dark:text-slate-300">
               {result.safeReplyTemplate}
             </pre>
           </div>
 
           {result.aiAudit && (
-            <div className="rounded-xl border border-indigo-500/40 bg-indigo-950/25 p-4 space-y-2">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-indigo-300">
+            <div className="space-y-2 rounded-xl border border-indigo-500/40 bg-indigo-50 p-4 dark:bg-indigo-950/25">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
                 <Sparkles className="h-4 w-4" />
                 AI Second Opinion ({result.aiAudit.provider} • {result.aiAudit.model})
               </p>
-              <p className="text-sm font-semibold text-white">{result.aiAudit.verdict}</p>
-              <p className="text-xs text-slate-300">{result.aiAudit.summary}</p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                {result.aiAudit.verdict}
+              </p>
+              <p className="text-xs text-slate-700 dark:text-slate-300">
+                {result.aiAudit.summary}
+              </p>
             </div>
           )}
         </div>
@@ -684,15 +703,23 @@ function StatusPill({
   status: "pass" | "warn" | "fail" | "neutral";
 }) {
   const styles = {
-    pass: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
-    warn: "border-yellow-500/40 bg-yellow-500/15 text-yellow-300",
-    fail: "border-red-500/40 bg-red-500/15 text-red-300",
-    neutral: "border-slate-700 bg-slate-800/80 text-slate-400",
+    pass: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+    warn: "border-yellow-500/40 bg-yellow-500/10 text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-300",
+    fail: "border-red-500/40 bg-red-500/10 text-red-700 dark:bg-red-500/15 dark:text-red-300",
+    neutral:
+      "border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-400",
   }[status];
 
   return (
     <span className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${styles}`}>
-      {label}: {status === "pass" ? "OK" : status === "fail" ? "Alert" : status === "warn" ? "Missing" : "N/A"}
+      {label}:{" "}
+      {status === "pass"
+        ? "OK"
+        : status === "fail"
+        ? "Alert"
+        : status === "warn"
+        ? "Missing"
+        : "N/A"}
     </span>
   );
 }
@@ -708,9 +735,11 @@ function EntityGroup({
 }) {
   return (
     <div>
-      <p className="mb-1 text-xs font-medium text-slate-400">{label}</p>
+      <p className="mb-1 text-xs font-medium text-slate-600 dark:text-slate-400">
+        {label}
+      </p>
       {items.length === 0 ? (
-        <p className="text-xs text-slate-600">None detected</p>
+        <p className="text-xs text-slate-400 dark:text-slate-600">None detected</p>
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {items.map((item) => (
@@ -718,8 +747,8 @@ function EntityGroup({
               key={item}
               className={`max-w-full break-all rounded-md border px-2 py-0.5 font-mono text-[11px] ${
                 danger
-                  ? "border-red-500/35 bg-red-500/10 text-red-200"
-                  : "border-slate-700 bg-slate-800/70 text-slate-200"
+                  ? "border-red-500/35 bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-200"
+                  : "border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200"
               }`}
             >
               {item}

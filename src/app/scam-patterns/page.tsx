@@ -89,16 +89,16 @@ const ANATOMY_COMPARISON = [
 export default function ScamPatternsPage() {
   return (
     <div className="space-y-8">
-      <section className="rounded-2xl border border-slate-800 bg-[#111827] p-6 sm:p-8">
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-md dark:border-slate-800 dark:bg-[#111827] sm:p-8">
         <div className="max-w-3xl space-y-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
+          <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
             <AlertOctagon className="h-3.5 w-3.5" />
             Fresher Protection Playbook
           </div>
-          <h1 className="text-2xl font-bold text-white sm:text-3xl">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
             How Fake Job &amp; Offer Letter Scams Work
           </h1>
-          <p className="text-sm text-slate-300">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
             Understand the exact psychological traps scammers use against freshers, compare fake vs. real offer letters side by side, and check official company hiring domains.
           </p>
         </div>
@@ -109,27 +109,31 @@ export default function ScamPatternsPage() {
         {SCAM_TACTICS.map((item) => (
           <div
             key={item.title}
-            className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#111827] p-5 space-y-3"
+            className="flex flex-col justify-between space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span
                   className={`rounded border px-2 py-0.5 text-[10px] font-bold ${
                     item.severity === "CRITICAL"
-                      ? "border-red-500/40 bg-red-500/15 text-red-300"
-                      : "border-orange-500/40 bg-orange-500/15 text-orange-300"
+                      ? "border-red-500/40 bg-red-500/10 text-red-700 dark:bg-red-500/15 dark:text-red-300"
+                      : "border-orange-500/40 bg-orange-500/10 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"
                   }`}
                 >
                   {item.severity}
                 </span>
-                <span className="font-mono text-[11px] text-amber-300">
+                <span className="font-mono text-[11px] text-amber-700 dark:text-amber-300">
                   Typical loss: {item.feeRange}
                 </span>
               </div>
-              <h2 className="text-base font-bold text-white">{item.title}</h2>
-              <p className="text-xs leading-relaxed text-slate-300">{item.tactic}</p>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                {item.title}
+              </h2>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                {item.tactic}
+              </p>
             </div>
-            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 text-xs text-emerald-200">
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-50 p-3 text-xs text-emerald-900 dark:bg-emerald-500/5 dark:text-emerald-200">
               <strong>Golden Rule:</strong> {item.countermeasure}
             </div>
           </div>
@@ -137,34 +141,38 @@ export default function ScamPatternsPage() {
       </section>
 
       {/* Side-by-Side Offer Letter Anatomy */}
-      <section className="rounded-2xl border border-slate-800 bg-[#111827] p-6 space-y-4">
-        <h2 className="text-lg font-bold text-white">
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">
           Fake vs. Genuine Offer Letter: Side-by-Side Anatomy
         </h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-800 text-slate-400">
+              <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
                 <th className="py-3 pr-4 font-semibold">Checkpoint</th>
-                <th className="py-3 pr-4 font-semibold text-red-300">Fake / Scam Offer</th>
-                <th className="py-3 font-semibold text-emerald-300">Genuine Employer Offer</th>
+                <th className="py-3 pr-4 font-semibold text-red-600 dark:text-red-300">
+                  Fake / Scam Offer
+                </th>
+                <th className="py-3 font-semibold text-emerald-700 dark:text-emerald-300">
+                  Genuine Employer Offer
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80">
               {ANATOMY_COMPARISON.map((row) => (
                 <tr key={row.aspect}>
-                  <td className="py-3.5 pr-4 font-semibold text-white">
+                  <td className="py-3.5 pr-4 font-semibold text-slate-900 dark:text-white">
                     {row.aspect}
                   </td>
-                  <td className="py-3.5 pr-4 text-red-200/90">
+                  <td className="py-3.5 pr-4 text-red-700 dark:text-red-200/90">
                     <span className="inline-flex items-start gap-1.5">
-                      <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />
+                      <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-500 dark:text-red-400" />
                       {row.fake}
                     </span>
                   </td>
-                  <td className="py-3.5 text-emerald-200/90">
+                  <td className="py-3.5 text-emerald-800 dark:text-emerald-200/90">
                     <span className="inline-flex items-start gap-1.5">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                       {row.real}
                     </span>
                   </td>
@@ -176,12 +184,12 @@ export default function ScamPatternsPage() {
       </section>
 
       {/* Official Company Domains Reference */}
-      <section className="rounded-2xl border border-slate-800 bg-[#111827] p-6 space-y-4">
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
         <div>
-          <h2 className="text-lg font-bold text-white">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
             Verified Official Hiring Domains Directory ({KNOWN_BRANDS.length} Top Employers)
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             OfferShield automatically checks recruiter emails and offer URLs against this verified domain registry.
           </p>
         </div>
@@ -190,20 +198,22 @@ export default function ScamPatternsPage() {
           {KNOWN_BRANDS.map((brand) => (
             <div
               key={brand.name}
-              className="rounded-xl border border-slate-800 bg-[#0b111e] p-3.5 space-y-1.5"
+              className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-[#0b111e]"
             >
-              <p className="text-sm font-bold text-white">{brand.name}</p>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {brand.name}
+              </p>
               <div className="flex flex-wrap gap-1.5">
                 {brand.officialDomains.map((d) => (
                   <span
                     key={d}
-                    className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-300"
+                    className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-700 dark:text-emerald-300"
                   >
                     @{d}
                   </span>
                 ))}
               </div>
-              <p className="text-[11px] leading-relaxed text-slate-400">
+              <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
                 {brand.hrPolicyNote}
               </p>
             </div>
@@ -212,14 +222,14 @@ export default function ScamPatternsPage() {
       </section>
 
       {/* Emergency Helplines */}
-      <section className="rounded-2xl border border-red-500/30 bg-red-950/20 p-6">
+      <section className="rounded-2xl border border-red-500/30 bg-red-50 p-6 dark:bg-red-950/20">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-red-200">
-              <PhoneCall className="h-5 w-5 text-red-400" />
+            <h2 className="flex items-center gap-2 text-lg font-bold text-red-800 dark:text-red-200">
+              <PhoneCall className="h-5 w-5 text-red-600 dark:text-red-400" />
               Already Paid or Shared Bank / Aadhaar Details? Act Immediately
             </h2>
-            <p className="text-xs leading-relaxed text-slate-300">
+            <p className="text-xs leading-relaxed text-red-950/80 dark:text-slate-300">
               1. Call National Cyber Crime Helpline <strong>1930</strong> (India) immediately to freeze fraudulent UPI/bank transfers. 2. File a complaint at <strong>cybercrime.gov.in</strong> (or <strong>reportfraud.ftc.gov</strong> in the US / Action Fraud in the UK). 3. Contact your bank to block compromised UPI handles or cards.
             </p>
           </div>

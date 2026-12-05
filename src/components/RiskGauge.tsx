@@ -13,30 +13,34 @@ const LEVEL_STYLES: Record<
 > = {
   CRITICAL: {
     stroke: "#ef4444",
-    glow: "rgba(239, 68, 68, 0.35)",
-    badge: "bg-red-500/15 text-red-300 border-red-500/40",
-    text: "text-red-400",
+    glow: "rgba(239, 68, 68, 0.32)",
+    badge:
+      "bg-red-500/10 text-red-700 border-red-500/40 dark:bg-red-500/15 dark:text-red-300",
+    text: "text-red-600 dark:text-red-400",
     label: "CRITICAL RISK",
   },
   HIGH: {
     stroke: "#f97316",
-    glow: "rgba(249, 115, 22, 0.32)",
-    badge: "bg-orange-500/15 text-orange-300 border-orange-500/40",
-    text: "text-orange-400",
+    glow: "rgba(249, 115, 22, 0.28)",
+    badge:
+      "bg-orange-500/10 text-orange-700 border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-300",
+    text: "text-orange-600 dark:text-orange-400",
     label: "HIGH RISK",
   },
   MODERATE: {
     stroke: "#eab308",
-    glow: "rgba(234, 179, 8, 0.28)",
-    badge: "bg-yellow-500/15 text-yellow-300 border-yellow-500/40",
-    text: "text-yellow-400",
+    glow: "rgba(234, 179, 8, 0.24)",
+    badge:
+      "bg-yellow-500/10 text-yellow-800 border-yellow-500/40 dark:bg-yellow-500/15 dark:text-yellow-300",
+    text: "text-yellow-700 dark:text-yellow-400",
     label: "MODERATE CAUTION",
   },
   LOW: {
     stroke: "#10b981",
-    glow: "rgba(16, 185, 129, 0.28)",
-    badge: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
-    text: "text-emerald-400",
+    glow: "rgba(16, 185, 129, 0.26)",
+    badge:
+      "bg-emerald-500/10 text-emerald-700 border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300",
+    text: "text-emerald-600 dark:text-emerald-400",
     label: "LOW RISK",
   },
 };
@@ -61,7 +65,7 @@ export function RiskGauge({ score, level }: RiskGaugeProps) {
             cy="70"
             r={radius}
             fill="transparent"
-            stroke="rgba(148, 163, 184, 0.16)"
+            className="stroke-slate-200 dark:stroke-slate-700/60"
             strokeWidth="12"
           />
           <circle
@@ -75,7 +79,7 @@ export function RiskGauge({ score, level }: RiskGaugeProps) {
             strokeDasharray={circumference}
             strokeDashoffset={dashOffset}
             style={{
-              filter: `drop-shadow(0 0 10px ${style.glow})`,
+              filter: `drop-shadow(0 0 8px ${style.glow})`,
               transition: "stroke-dashoffset 600ms ease-out",
             }}
           />
@@ -84,7 +88,7 @@ export function RiskGauge({ score, level }: RiskGaugeProps) {
           <span className={`text-4xl font-extrabold tracking-tight ${style.text}`}>
             {clamped}
           </span>
-          <span className="text-[11px] font-medium uppercase tracking-widest text-slate-400">
+          <span className="text-[11px] font-medium uppercase tracking-widest text-slate-500 dark:text-slate-400">
             / 100 Risk
           </span>
         </div>
