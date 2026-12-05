@@ -1,0 +1,56 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model JobScan {
+  id              String   @id @default(cuid())
+  inputType       String   @default("AUTO") // AUTO | JOB_POST | EMAIL | OFFER_LETTER | RECRUITER_PROFILE
+  title           String
+  claimedCompany  String?
+  recruiterEmail  String?
+  recruiterDomain String?
+  jobTitle        String?
+  offeredSalary   String?
+  sourceUrl       String?
+  fileName        String?
+  rawText         String
+  riskScore       Int
+  riskLevel       String   // LOW | MODERATE | HIGH | CRITICAL
+  verdictSummary  String
+  categoryScores  String   // JSON
+  findings        String   // JSON
+  positiveSignals String   // JSON
+  entities        String   // JSON
+  domainIntel     String   // JSON
+  recommendations String   // JSON
+  aiAudit         String?  // JSON
+  isSample        Boolean  @default(false)
+  userFeedback    String?  // CONFIRMED_SCAM | LEGITIMATE | UNSURE
+  createdAt       DateTime @default(now())
+
+  @@index([riskLevel])
+  @@index([inputType])
+  @@index([createdAt])
+  @@index([recruiterDomain])
+}
+
+model CommunityReport {
+  id                String   @id @default(cuid())
+  reportedEntity    String   @unique
+  entityType        String   // EMAIL | DOMAIN | PHONE | TELEGRAM | UPI
+  impersonatedBrand String?
+  feeDemanded       String?
+  notes             String
+  reportCount       Int      @default(1)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([entityType])
+  @@index([impersonatedBrand])
+  @@index([reportCount])
+}
