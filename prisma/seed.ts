@@ -115,9 +115,8 @@ const SEED_COMMUNITY_REPORTS = [
 ];
 
 async function main() {
-  await prisma.jobScan.deleteMany({ where: { isSample: true } });
-  const existingCount = await prisma.jobScan.count();
-  if (existingCount === 0) {
+  const sampleCount = await prisma.jobScan.count({ where: { isSample: true } });
+  if (sampleCount === 0) {
     for (const sample of SAMPLE_CASES) {
       const analysis = analyzeTextSync({
         text: sample.text,
