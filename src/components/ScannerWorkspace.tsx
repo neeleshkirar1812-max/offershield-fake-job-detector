@@ -40,6 +40,7 @@ export function ScannerWorkspace() {
   const [offeredSalary, setOfferedSalary] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [fileName, setFileName] = useState("");
+  const [activeSampleId, setActiveSampleId] = useState<string | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const [showUrlImport, setShowUrlImport] = useState(false);
 
@@ -69,6 +70,7 @@ export function ScannerWorkspace() {
   const loadSample = (sampleId: string) => {
     const sample = SAMPLE_CASES.find((s) => s.id === sampleId);
     if (!sample) return;
+    setActiveSampleId(sampleId);
     setInputType(sample.inputType);
     setText(sample.text);
     setClaimedCompany(sample.claimedCompany || "");
@@ -81,6 +83,7 @@ export function ScannerWorkspace() {
   };
 
   const handleReset = () => {
+    setActiveSampleId(null);
     setInputType("AUTO");
     setText("");
     setClaimedCompany("");
@@ -183,7 +186,8 @@ export function ScannerWorkspace() {
   return (
     <div className="space-y-8">
       {/* Hero Banner */}
-      <section className="no-print rounded-2xl border border-slate-800/90 bg-gradient-to-br from-[#111827] via-[#0f172a] to-[#0b111e] p-6 sm:p-8 shadow-2xl">
+      <section className="no-print relative overflow-hidden rounded-2xl border border-slate-800/90 bg-gradient-to-br from-[#111827] via-[#0f172a] to-[#0b111e] p-6 sm:p-8 shadow-[0_0_50px_-15px_rgba(14,165,233,0.22)]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-400/60 to-transparent" />
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl space-y-2.5">
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-300">
@@ -199,15 +203,15 @@ export function ScannerWorkspace() {
           </div>
 
           <div className="grid grid-cols-3 gap-3 text-center sm:shrink-0">
-            <div className="rounded-xl border border-slate-800 bg-[#090d16]/80 px-4 py-3">
+            <div className="rounded-xl border border-sky-500/20 bg-[#090d16]/85 px-4 py-3 shadow-inner">
               <p className="text-lg font-extrabold text-sky-400">7-Axis</p>
               <p className="text-[11px] text-slate-400">Scam Vectors</p>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-[#090d16]/80 px-4 py-3">
+            <div className="rounded-xl border border-emerald-500/20 bg-[#090d16]/85 px-4 py-3 shadow-inner">
               <p className="text-lg font-extrabold text-emerald-400">30+</p>
               <p className="text-[11px] text-slate-400">Brand Guards</p>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-[#090d16]/80 px-4 py-3">
+            <div className="rounded-xl border border-amber-500/20 bg-[#090d16]/85 px-4 py-3 shadow-inner">
               <p className="text-lg font-extrabold text-amber-400">Live</p>
               <p className="text-[11px] text-slate-400">DNS &amp; RDAP</p>
             </div>
@@ -220,21 +224,31 @@ export function ScannerWorkspace() {
             Try Realistic Sample Cases (Click to Load):
           </p>
           <div className="flex flex-wrap gap-2">
-            {SAMPLE_CASES.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => loadSample(s.id)}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-sky-500/50 hover:bg-slate-800"
-              >
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    s.expectedRisk === "LOW" ? "bg-emerald-400" : "bg-red-400"
+            {SAMPLE_CASES.map((s) => {
+              const isSelected = activeSampleId === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => loadSample(s.id)}
+                  className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                    isSelected
+                      ? "border-sky-400 bg-sky-500/15 text-white ring-1 ring-sky-400/50"
+                      : "border-slate-700/80 bg-slate-900/80 text-slate-200 hover:border-sky-500/50 hover:bg-slate-800"
                   }`}
-                />
-                <span>{s.label}</span>
-              </button>
-            ))}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      s.expectedRisk === "LOW" ? "bg-emerald-400" : "bg-red-400"
+                    }`}
+                  />
+                  <span>{s.label}</span>
+                  <span className="hidden rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400 sm:inline">
+                    {s.badge}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>

@@ -67,24 +67,28 @@ export default function AnalyticsPage() {
           value={String(data.totalScans)}
           sub="Job posts, emails & offer letters"
           accent="text-sky-400"
+          borderAccent="border-t-sky-500"
         />
         <KpiCard
           label="High / Critical Scam Rate"
           value={`${data.scamDetectionRate}%`}
           sub="Submissions scoring >= 50 risk"
           accent="text-red-400"
+          borderAccent="border-t-red-500"
         />
         <KpiCard
           label="Average Risk Score"
           value={`${data.averageRiskScore}/100`}
           sub="Across all recorded scans"
           accent="text-amber-400"
+          borderAccent="border-t-amber-500"
         />
         <KpiCard
           label="Reported Scam Entities"
           value={String(data.communityReportCount)}
           sub="Emails, domains, UPI & Telegram"
           accent="text-emerald-400"
+          borderAccent="border-t-emerald-500"
         />
       </div>
 
@@ -243,14 +247,18 @@ function KpiCard({
   value,
   sub,
   accent,
+  borderAccent,
 }: {
   label: string;
   value: string;
   sub: string;
   accent: string;
+  borderAccent: string;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-800 bg-[#111827] p-5">
+    <div
+      className={`rounded-2xl border border-slate-800 border-t-2 ${borderAccent} bg-[#111827] p-5 shadow-lg`}
+    >
       <p className="text-xs font-medium text-slate-400">{label}</p>
       <p className={`mt-2 text-3xl font-extrabold ${accent}`}>{value}</p>
       <p className="mt-1 text-[11px] text-slate-500">{sub}</p>
