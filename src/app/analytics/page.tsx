@@ -56,7 +56,7 @@ export default function AnalyticsPage() {
           Scam Pattern Analytics &amp; Threat Telemetry
         </h1>
         <p className="mt-1 text-sm text-slate-400">
-          Live breakdown of scanned offers, high-frequency scam tactics, and impersonated brands from OfferShield&apos;s local database.
+          Live breakdown of scanned offers, high-frequency scam tactics, and impersonated brands from OfferShield&apos;s threat database.
         </p>
       </div>
 
@@ -90,7 +90,7 @@ export default function AnalyticsPage() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Risk Distribution */}
-        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6 lg:col-span-5 space-y-4">
+        <div className="min-w-0 rounded-2xl border border-slate-800 bg-[#111827] p-6 lg:col-span-5 space-y-4">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300">
             <TrendingUp className="h-4 w-4 text-sky-400" />
             Risk Tier Distribution
@@ -129,14 +129,14 @@ export default function AnalyticsPage() {
             <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
               Scans by Document Type
             </h3>
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
               {Object.entries(data.byInputType).map(([type, count]) => (
                 <div
                   key={type}
-                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#0b111e] px-3 py-2"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#0b111e] px-3 py-2"
                 >
-                  <span className="text-slate-300">{type.replace("_", " ")}</span>
-                  <span className="font-mono font-bold text-white">{count}</span>
+                  <span className="truncate text-slate-300">{type.replace("_", " ")}</span>
+                  <span className="shrink-0 font-mono font-bold text-white">{count}</span>
                 </div>
               ))}
             </div>
@@ -144,7 +144,7 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Top Triggered Rules */}
-        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6 lg:col-span-7 space-y-4">
+        <div className="min-w-0 rounded-2xl border border-slate-800 bg-[#111827] p-6 lg:col-span-7 space-y-4">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300">
             <AlertTriangle className="h-4 w-4 text-orange-400" />
             Most Frequent Scam Indicators Triggered
@@ -182,7 +182,7 @@ export default function AnalyticsPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Top Impersonated Brands */}
-        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6 space-y-4">
+        <div className="min-w-0 rounded-2xl border border-slate-800 bg-[#111827] p-6 space-y-4">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300">
             <ShieldAlert className="h-4 w-4 text-red-400" />
             Most Impersonated Employers (Risk &gt;= 50)
@@ -207,7 +207,7 @@ export default function AnalyticsPage() {
         </div>
 
         {/* Most Reported Threat Entities */}
-        <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6 space-y-4">
+        <div className="min-w-0 rounded-2xl border border-slate-800 bg-[#111827] p-6 space-y-4">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-300">
             <Flag className="h-4 w-4 text-amber-400" />
             Top Reported Scam Contacts

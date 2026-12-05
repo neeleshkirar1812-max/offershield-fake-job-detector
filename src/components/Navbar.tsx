@@ -24,7 +24,7 @@ export function Navbar() {
 
   return (
     <header className="no-print sticky top-0 z-40 border-b border-slate-800/80 bg-[#090d16]/85 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6 lg:px-8">
         <Link href="/" className="flex shrink-0 items-center gap-2.5 group">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-lg shadow-sky-500/20 ring-1 ring-white/15 transition group-hover:scale-105">
             <ShieldCheck className="h-5 w-5" />
@@ -44,7 +44,7 @@ export function Navbar() {
           </div>
         </Link>
 
-        <nav className="flex items-center gap-1 overflow-x-auto py-1">
+        <nav className="flex flex-wrap items-center gap-1 py-0.5 sm:justify-end">
           {NAV_LINKS.map((item) => {
             const Icon = item.icon;
             const active =

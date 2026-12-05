@@ -91,7 +91,7 @@ export default function HistoryPage() {
         <div>
           <h1 className="text-2xl font-bold text-white">Scan History &amp; Saved Reports</h1>
           <p className="text-sm text-slate-400">
-            Review past job post, email, and offer letter forensic reports stored locally in SQLite.
+            Review past job post, email, and offer letter forensic reports saved in the OfferShield database.
           </p>
         </div>
         <Link
