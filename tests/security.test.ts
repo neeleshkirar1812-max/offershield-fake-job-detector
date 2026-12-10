@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkRateLimit } from "../src/lib/rate-limit";
 import { assertSafePublicUrl, isPrivateIp } from "../src/lib/ssrf";
+import { validateEntityByType } from "../src/lib/validators";
 
 test("isPrivateIp identifies private IPv4 ranges and loopback", () => {
   assert.equal(isPrivateIp("127.0.0.1"), true);
@@ -101,4 +102,21 @@ test("checkRateLimit enforces sliding window quotas and isolates keys", async ()
   await new Promise((resolve) => setTimeout(resolve, 150));
   const afterWindow = checkRateLimit(uniqueA, 2, 120);
   assert.equal(afterWindow.allowed, true);
+});
+
+test("validateEntityByType enforces strict formats for threat indicators", () => {
+  assert.equal(validateEntityByType("EMAIL", "hr.scam@gmail.com"), null);
+  assert.ok(validateEntityByType("EMAIL", "not-an-email"));
+
+  assert.equal(validateEntityByType("UPI", "fraud.desk@okicici"), null);
+  assert.ok(validateEntityByType("UPI", "9876543210"));
+
+  assert.equal(validateEntityByType("DOMAIN", "https://tcs-careers.xyz/apply"), null);
+  assert.ok(validateEntityByType("DOMAIN", "hr@tcs-careers.xyz"));
+
+  assert.equal(validateEntityByType("PHONE", "+91-9876543210"), null);
+  assert.ok(validateEntityByType("PHONE", "12345"));
+
+  assert.equal(validateEntityByType("TELEGRAM", "@hr_instant_jobs"), null);
+  assert.ok(validateEntityByType("TELEGRAM", "bad handle with spaces"));
 });

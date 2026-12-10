@@ -5,7 +5,7 @@ import { extractEntities, inferMetadata } from "@/lib/analyzer/entities";
 import { runOptionalAiAudit } from "@/lib/ai-audit";
 import { runLiveDomainLookup, unwrapShortenedUrls } from "@/lib/forensics";
 import { prisma } from "@/lib/prisma";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { checkPersistentRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const AnalyzeSchema = z.object({
   text: z
@@ -30,7 +30,7 @@ const AnalyzeSchema = z.object({
 
 export async function POST(req: Request) {
   const ip = getClientIp(req);
-  const limit = checkRateLimit(`analyze:${ip}`, 30, 60_000);
+  const limit = await checkPersistentRateLimit(`analyze:${ip}`, 30, 60_000);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: "Too many scan requests. Please wait a moment and try again." },

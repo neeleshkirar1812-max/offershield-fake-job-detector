@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  ExternalLink,
   Flag,
   Globe,
   Layers,
@@ -11,6 +12,7 @@ import {
   PlusCircle,
   Search,
   ShieldAlert,
+  ThumbsUp,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { DomainIntel } from "@/lib/analyzer/types";
@@ -58,6 +60,23 @@ export default function VerifyPage() {
   const [newFee, setNewFee] = useState("");
   const [newNotes, setNewNotes] = useState("");
   const [submittingReport, setSubmittingReport] = useState(false);
+  const [endorsedIds, setEndorsedIds] = useState<string[]>([]);
+  const [endorsingId, setEndorsingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      try {
+        const saved = window.localStorage.getItem("offershield_endorsed");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) setEndorsedIds(parsed);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
 
   const loadRegistry = async (q = registrySearch, type = entityFilter) => {
     setLoadingRegistry(true);
@@ -189,6 +208,37 @@ export default function VerifyPage() {
     }
   };
 
+  const handleEndorseReport = async (id: string) => {
+    if (endorsedIds.includes(id) || endorsingId) return;
+    setEndorsingId(id);
+    try {
+      const res = await fetch("/api/community-report", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not confirm threat report.");
+      setReports((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, reportCount: data.report.reportCount } : item
+        )
+      );
+      const next = [...endorsedIds, id];
+      setEndorsedIds(next);
+      try {
+        window.localStorage.setItem("offershield_endorsed", JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      toast.success("Confirmed threat report (+1).");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Confirmation failed.");
+    } finally {
+      setEndorsingId(null);
+    }
+  };
+
   return (
     <div className="space-y-8">
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-md dark:border-slate-800 dark:bg-[#111827] dark:shadow-xl">
@@ -200,6 +250,35 @@ export default function VerifyPage() {
             <p className="text-sm text-slate-600 dark:text-slate-300">
               Check single or batch recruiter emails/domains against official employer records, live MX/SPF/DMARC &amp; RDAP registration age, and community-reported scam contacts.
             </p>
+            <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-semibold">
+              <a
+                href="https://www.mca.gov.in/content/mca/global/en/mca/master-data/MDS.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300"
+              >
+                <ExternalLink className="h-3 w-3" />
+                MCA CIN Master Data
+              </a>
+              <a
+                href="https://cybercrime.gov.in"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 py-1 text-red-700 hover:bg-red-500/20 dark:text-red-300"
+              >
+                <ExternalLink className="h-3 w-3" />
+                cybercrime.gov.in (1930)
+              </a>
+              <a
+                href="https://sancharsaathi.gov.in/sfc/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300"
+              >
+                <ExternalLink className="h-3 w-3" />
+                Chakshu Scam Number Report
+              </a>
+            </div>
           </div>
           <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs dark:border-slate-700 dark:bg-slate-800">
             <button
@@ -611,9 +690,29 @@ export default function VerifyPage() {
                       {r.reportedEntity}
                     </p>
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-slate-800 dark:text-amber-300">
-                    <Flag className="h-3 w-3" /> {r.reportCount}x
-                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-slate-800 dark:text-amber-300">
+                      <Flag className="h-3 w-3" /> {r.reportCount}x
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleEndorseReport(r.id)}
+                      disabled={endorsedIds.includes(r.id) || endorsingId === r.id}
+                      title="Confirm you also encountered this scammer"
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
+                        endorsedIds.includes(r.id)
+                          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                          : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      <ThumbsUp className="h-3 w-3" />
+                      {endorsedIds.includes(r.id)
+                        ? "Seen"
+                        : endorsingId === r.id
+                        ? "..."
+                        : "Seen too (+1)"}
+                    </button>
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-3 text-xs text-slate-500 dark:text-slate-400">
                   {r.impersonatedBrand && (

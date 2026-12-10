@@ -48,10 +48,12 @@ export function ScannerWorkspace() {
   const [showUrlImport, setShowUrlImport] = useState(false);
 
   const [performLiveLookups, setPerformLiveLookups] = useState(true);
+  const [performAiAudit, setPerformAiAudit] = useState(false);
   const [saveToHistory, setSaveToHistory] = useState(true);
 
   const [extracting, setExtracting] = useState(false);
   const [ocrProgress, setOcrProgress] = useState<number | null>(null);
+  const [ocrStatus, setOcrStatus] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
 
   const [scanId, setScanId] = useState<string | null>(null);
@@ -106,6 +108,7 @@ export function ScannerWorkspace() {
   const runImageOcr = async (file: File) => {
     setExtracting(true);
     setOcrProgress(0);
+    setOcrStatus(`Extracting screenshot text from ${file.name} (Tesseract OCR)...`);
     try {
       const { createWorker } = await import("tesseract.js");
       const worker = await createWorker("eng", 1, {
@@ -139,6 +142,79 @@ export function ScannerWorkspace() {
     } finally {
       setExtracting(false);
       setOcrProgress(null);
+      setOcrStatus(null);
+    }
+  };
+
+  const runScannedPdfOcr = async (file: File) => {
+    setExtracting(true);
+    setOcrProgress(0);
+    setOcrStatus("Scanned PDF detected — rendering pages for browser OCR...");
+    try {
+      const pdfjs = await import("pdfjs-dist");
+      pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+
+      const buffer = await file.arrayBuffer();
+      const loadingTask = pdfjs.getDocument({ data: new Uint8Array(buffer) });
+      const doc = await loadingTask.promise;
+      const pagesToScan = Math.min(doc.numPages, 3);
+
+      const { createWorker } = await import("tesseract.js");
+      const worker = await createWorker("eng", 1);
+      const chunks: string[] = [];
+
+      try {
+        for (let p = 1; p <= pagesToScan; p++) {
+          setOcrStatus(`Running OCR on scanned PDF page ${p}/${pagesToScan}...`);
+          setOcrProgress(Math.round(((p - 1) / pagesToScan) * 100));
+          const page = await doc.getPage(p);
+          const viewport = page.getViewport({ scale: 2.0 });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.ceil(viewport.width);
+          canvas.height = Math.ceil(viewport.height);
+          const ctx = canvas.getContext("2d");
+          if (!ctx) continue;
+
+          await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+          const blob = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob(resolve, "image/png")
+          );
+          if (!blob) continue;
+
+          const {
+            data: { text: pageText },
+          } = await worker.recognize(blob);
+          if (pageText?.trim()) {
+            chunks.push(pageText.trim());
+          }
+          setOcrProgress(Math.round((p / pagesToScan) * 100));
+        }
+      } finally {
+        await worker.terminate();
+        await loadingTask.destroy();
+      }
+
+      const combined = chunks.join("\n\n").trim();
+      if (combined.length < 15) {
+        throw new Error(
+          "Could not extract clear text from this scanned PDF. Try a clearer image screenshot or copy-paste the offer text."
+        );
+      }
+
+      setText(combined);
+      setFileName(file.name);
+      setInputType("OFFER_LETTER");
+      toast.success(
+        `Scanned PDF OCR extracted ${combined.length.toLocaleString()} characters (${pagesToScan} page${pagesToScan > 1 ? "s" : ""})`
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Scanned PDF OCR failed."
+      );
+    } finally {
+      setExtracting(false);
+      setOcrProgress(null);
+      setOcrStatus(null);
     }
   };
 
@@ -150,22 +226,32 @@ export function ScannerWorkspace() {
     }
 
     setExtracting(true);
+    let fallbackToScannedPdfOcr = false;
     try {
       const formData = new FormData();
       formData.append("file", file);
       const res = await fetch("/api/extract", { method: "POST", body: formData });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not extract file.");
-      setText(data.text);
-      setFileName(data.fileName || file.name);
-      if (data.suggestedInputType) setInputType(data.suggestedInputType);
-      toast.success(
-        `Extracted ${data.charCount.toLocaleString()} characters from ${file.name}`
-      );
+      if (res.status === 422 && data.isScannedPdf) {
+        fallbackToScannedPdfOcr = true;
+      } else if (!res.ok) {
+        throw new Error(data.error || "Could not extract file.");
+      } else {
+        setText(data.text);
+        setFileName(data.fileName || file.name);
+        if (data.suggestedInputType) setInputType(data.suggestedInputType);
+        toast.success(
+          `Extracted ${data.charCount.toLocaleString()} characters from ${file.name}`
+        );
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "File extraction failed.");
     } finally {
       setExtracting(false);
+    }
+
+    if (fallbackToScannedPdfOcr) {
+      await runScannedPdfOcr(file);
     }
   };
 
@@ -216,6 +302,7 @@ export function ScannerWorkspace() {
           sourceUrl: sourceUrl || undefined,
           fileName: fileName || undefined,
           performLiveLookups,
+          performAiAudit,
           saveToHistory,
         }),
       });
@@ -225,9 +312,15 @@ export function ScannerWorkspace() {
       setResult(data.result);
       setScanId(data.scanId);
       setCommunityMatches(data.communityMatches || []);
-      toast.success(
-        `Scan complete: Risk Score ${data.result.riskScore}/100 (${data.result.riskLevel})`
-      );
+      if (performAiAudit && !data.aiConfigured) {
+        toast.info(
+          "AI Second Opinion skipped because GEMINI_API_KEY is not configured on this server; full forensic & ML analysis completed."
+        );
+      } else {
+        toast.success(
+          `Scan complete: Risk Score ${data.result.riskScore}/100 (${data.result.riskLevel})`
+        );
+      }
 
       setTimeout(() => {
         reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -394,7 +487,7 @@ export function ScannerWorkspace() {
             <div className="flex items-center justify-between text-xs font-medium text-sky-700 dark:text-sky-300">
               <span className="inline-flex items-center gap-1.5">
                 <ImageIcon className="h-3.5 w-3.5" />
-                Extracting offer letter / screenshot text in browser (Tesseract OCR)...
+                {ocrStatus || "Extracting offer letter / screenshot text in browser (Tesseract OCR)..."}
               </span>
               <span className="font-mono">{ocrProgress}%</span>
             </div>
@@ -527,6 +620,15 @@ export function ScannerWorkspace() {
                 className="h-4 w-4 rounded border-slate-300 bg-white accent-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:accent-sky-500"
               />
               <span>Save to Scan History</span>
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={performAiAudit}
+                onChange={(e) => setPerformAiAudit(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 bg-white accent-indigo-600 dark:border-slate-700 dark:bg-slate-900 dark:accent-indigo-500"
+              />
+              <span>AI Second Opinion (Gemini if configured)</span>
             </label>
           </div>
 

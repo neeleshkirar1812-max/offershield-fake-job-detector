@@ -23,7 +23,7 @@ const HANDLE_REGEX =
 const UPI_REGEX =
   /\b[a-zA-Z0-9._-]{2,}@(?:okicici|oksbi|okhdfcbank|okaxis|ybl|ibl|axl|paytm|ptyes|ptaxis|upi|icici|sbi|hdfcbank|axisbank|kotak|federal|apl|fbl)\b/gi;
 const AMOUNT_REGEX =
-  /(?:₹|Rs\.?|INR|USD|\$|EUR|€|£)\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?(?:k|K|lakh|lakhs|LPA|cr|crore|per\s+(?:day|week|month|hour)|\/(?:day|week|month|hr|year|annum)))?|\b\d+(?:\.\d+)?\s?(?:LPA|lakhs?\s+per\s+annum)\b/gi;
+  /(?:₹|Rs\.?|INR|USD|\$|EUR|€|£)\s?\d[\d,]*(?:\.\d{1,2})?(?:\s?(?:k|K|lakh|lakhs|LPA|cr|crore|rozana|rojana|har\s+roz|prati\s+din|mahine?|har\s+mahine|hafte|ghante?|saal|salana|per\s+(?:day|week|month|hour)|\/(?:day|week|month|hr|year|annum)))?|\b\d+(?:\.\d+)?\s?(?:LPA|lakhs?\s+per\s+annum)\b/gi;
 
 const PAYMENT_RAIL_TERMS = [
   "upi",

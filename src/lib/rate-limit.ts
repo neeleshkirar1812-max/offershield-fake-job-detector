@@ -63,3 +63,66 @@ export function checkRateLimit(
     retryAfterSeconds: 0,
   };
 }
+
+/**
+ * Database-persisted fixed-window rate limiter for abuse-sensitive write routes.
+ * Falls back transparently to in-memory sliding-window limiting if DB is unavailable.
+ */
+export async function checkPersistentRateLimit(
+  key: string,
+  limit: number = 30,
+  windowMs: number = 60_000
+): Promise<RateLimitResult> {
+  try {
+    const { prisma } = await import("./prisma");
+    const now = new Date();
+    const existing = await prisma.rateLimitBucket.findUnique({
+      where: { bucketKey: key },
+    });
+
+    if (!existing || existing.windowEnd <= now) {
+      await prisma.rateLimitBucket.upsert({
+        where: { bucketKey: key },
+        create: {
+          bucketKey: key,
+          hits: 1,
+          windowEnd: new Date(now.getTime() + windowMs),
+        },
+        update: {
+          hits: 1,
+          windowEnd: new Date(now.getTime() + windowMs),
+        },
+      });
+      return {
+        allowed: true,
+        remaining: Math.max(0, limit - 1),
+        retryAfterSeconds: 0,
+      };
+    }
+
+    if (existing.hits >= limit) {
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil((existing.windowEnd.getTime() - now.getTime()) / 1000)
+      );
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds,
+      };
+    }
+
+    const updated = await prisma.rateLimitBucket.update({
+      where: { bucketKey: key },
+      data: { hits: { increment: 1 } },
+    });
+
+    return {
+      allowed: true,
+      remaining: Math.max(0, limit - updated.hits),
+      retryAfterSeconds: 0,
+    };
+  } catch {
+    return checkRateLimit(key, limit, windowMs);
+  }
+}

@@ -1,12 +1,12 @@
 import type { SalaryAssessment } from "./types";
 
 const PAY_PERIOD_REGEX =
-  /(?:₹|rs\.?|inr|\$)\s*([\d,]+(?:\.\d+)?)\s*(k|lakh|lakhs|lpa)?\s*(?:[-–to]+\s*(?:₹|rs\.?|inr|\$)?\s*[\d,]+(?:\.\d+)?\s*(?:k|lakh|lakhs|lpa)?)?\s*(?:\/|\bper\s+)?\s*(day|daily|week|weekly|month|monthly|hr|hour|hourly|annum|year|yr|lpa)?/gi;
+  /(?:₹|rs\.?|inr|\$)\s*([\d,]+(?:\.\d+)?)\s*(k|lakh|lakhs|lpa)?\s*(?:[-–to]+\s*(?:₹|rs\.?|inr|\$)?\s*[\d,]+(?:\.\d+)?\s*(?:k|lakh|lakhs|lpa)?)?\s*(?:\/|\b(?:per|har|prati)\s+)?\s*(day|daily|rozana|rojana|roz|din|week|weekly|hafte|hafta|month|monthly|mahina|mahine|mah|hr|hour|hourly|ghante|ghanta|annum|year|yr|saal|salana|lpa)\b/gi;
 
 const LPA_REGEX = /\b(\d+(?:\.\d+)?)\s*(?:lpa|lakhs?\s*(?:per\s*annum|pa))\b/gi;
 
 const LOW_BARRIER_CONTEXT =
-  /\b(?:data\s*entry|copy\s*paste|typing|form\s*filling|ad\s*posting|sms\s*sending|no\s*(?:interview|experience|skills?|qualification|coding)|anyone\s*can|10th\s*pass|12th\s*pass|housewives?|mobile\s*(?:phone|se\s*kaam)|ghar\s*baithe|1\s*[-–]?\s*2\s*hours?\s*(?:daily|a\s*day)|part\s*time)\b/i;
+  /\b(?:data\s*entry|copy\s*paste|typing|form\s*filling|ad\s*posting|sms\s*sending|no\s*(?:interview|experience|skills?|qualification|coding)|bina\s*interview|seedha\s*joining|anyone\s*can|10th\s*pass|12th\s*pass|housewives?|mobile\s*(?:phone|se(?:\s*kaam)?)|ghar\s*baithe|1\s*[-–]?\s*2\s*hours?\s*(?:daily|a\s*day)|part\s*time)\b/i;
 
 const LEGIT_TECH_CONTEXT =
   /\b(?:software\s*engineer|developer|distributed\s*systems|coding\s*assessment|system\s*design|b\.?tech|m\.?tech|computer\s*science|backend|frontend|devops|sde)\b/i;
@@ -61,15 +61,45 @@ export function assessSalaryRealism(
     if (!period) continue;
 
     let monthly = 0;
-    if (period === "day" || period === "daily") {
+    if (
+      period === "day" ||
+      period === "daily" ||
+      period === "rozana" ||
+      period === "rojana" ||
+      period === "roz" ||
+      period === "din"
+    ) {
       monthly = amount * 26;
-    } else if (period === "week" || period === "weekly") {
+    } else if (
+      period === "week" ||
+      period === "weekly" ||
+      period === "hafte" ||
+      period === "hafta"
+    ) {
       monthly = amount * 4.3;
-    } else if (period === "hr" || period === "hour" || period === "hourly") {
+    } else if (
+      period === "hr" ||
+      period === "hour" ||
+      period === "hourly" ||
+      period === "ghante" ||
+      period === "ghanta"
+    ) {
       monthly = amount * 40; // Part-time benchmark
-    } else if (period === "month" || period === "monthly") {
+    } else if (
+      period === "month" ||
+      period === "monthly" ||
+      period === "mahina" ||
+      period === "mahine" ||
+      period === "mah"
+    ) {
       monthly = amount;
-    } else if (period === "annum" || period === "year" || period === "yr") {
+    } else if (
+      period === "annum" ||
+      period === "year" ||
+      period === "yr" ||
+      period === "saal" ||
+      period === "salana"
+    ) {
       monthly = amount / 12;
     }
 

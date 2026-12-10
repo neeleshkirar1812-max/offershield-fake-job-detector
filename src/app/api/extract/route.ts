@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { extractTextFromFile, extractTextFromJobUrl } from "@/lib/extractors";
+import {
+  extractTextFromFile,
+  extractTextFromJobUrl,
+  ScannedPdfError,
+} from "@/lib/extractors";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -57,6 +61,12 @@ export async function POST(req: Request) {
     const extracted = await extractTextFromJobUrl(body.url);
     return NextResponse.json(extracted);
   } catch (err) {
+    if (err instanceof ScannedPdfError) {
+      return NextResponse.json(
+        { error: err.message, isScannedPdf: true },
+        { status: 422 }
+      );
+    }
     const message =
       err instanceof Error ? err.message : "Failed to extract text.";
     return NextResponse.json({ error: message }, { status: 400 });

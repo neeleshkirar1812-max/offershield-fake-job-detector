@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { checkPersistentRateLimit, getClientIp } from "@/lib/rate-limit";
+import { validateEntityByType } from "@/lib/validators";
 
 const CreateReportSchema = z.object({
   reportedEntity: z.string().trim().min(3).max(160),
@@ -9,6 +10,10 @@ const CreateReportSchema = z.object({
   impersonatedBrand: z.string().trim().max(120).optional(),
   feeDemanded: z.string().trim().max(80).optional(),
   notes: z.string().trim().min(5).max(500),
+});
+
+const EndorseReportSchema = z.object({
+  id: z.string().trim().min(5).max(64),
 });
 
 export async function GET(req: Request) {
@@ -46,7 +51,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const ip = getClientIp(req);
-  const limit = checkRateLimit(`report:${ip}`, 15, 60_000);
+  const limit = await checkPersistentRateLimit(`report:${ip}`, 15, 60_000);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: "Too many reports submitted. Please wait before submitting again." },
@@ -67,7 +72,21 @@ export async function POST(req: Request) {
       );
     }
 
-    const normalizedEntity = parsed.data.reportedEntity.toLowerCase();
+    const formatErr = validateEntityByType(
+      parsed.data.entityType,
+      parsed.data.reportedEntity
+    );
+    if (formatErr) {
+      return NextResponse.json({ error: formatErr }, { status: 400 });
+    }
+
+    const normalizedEntity =
+      parsed.data.entityType === "DOMAIN"
+        ? parsed.data.reportedEntity
+            .toLowerCase()
+            .replace(/^https?:\/\//i, "")
+            .replace(/\/.*$/, "")
+        : parsed.data.reportedEntity.toLowerCase();
 
     const existing = await prisma.communityReport.findUnique({
       where: { reportedEntity: normalizedEntity },
@@ -100,8 +119,45 @@ export async function POST(req: Request) {
     return NextResponse.json({ report: created, incremented: false }, { status: 201 });
   } catch {
     return NextResponse.json(
-      { error: "Failed to submit scam entity report." },
+      { error: "Failed to save community threat report." },
       { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(req: Request) {
+  const ip = getClientIp(req);
+  const limit = await checkPersistentRateLimit(`endorse:${ip}`, 20, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many confirmation clicks. Please try again shortly." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limit.retryAfterSeconds) },
+      }
+    );
+  }
+
+  try {
+    const body = await req.json();
+    const parsed = EndorseReportSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid threat report ID." },
+        { status: 400 }
+      );
+    }
+
+    const updated = await prisma.communityReport.update({
+      where: { id: parsed.data.id },
+      data: { reportCount: { increment: 1 } },
+    });
+
+    return NextResponse.json({ report: updated });
+  } catch {
+    return NextResponse.json(
+      { error: "Could not confirm threat report." },
+      { status: 404 }
     );
   }
 }

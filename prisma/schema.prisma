@@ -54,3 +54,13 @@ model CommunityReport {
   @@index([impersonatedBrand])
   @@index([reportCount])
 }
+
+model RateLimitBucket {
+  id        String   @id @default(cuid())
+  bucketKey String   @unique
+  hits      Int      @default(1)
+  windowEnd DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([windowEnd])
+}

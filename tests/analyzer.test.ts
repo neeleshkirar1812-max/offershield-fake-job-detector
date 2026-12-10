@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { analyzeTextSync } from "../src/lib/analyzer/engine";
-import { classifyJobTextProbability } from "../src/lib/analyzer/ml-classifier";
+import {
+  classifyJobTextProbability,
+  evaluateClassifierMetrics,
+} from "../src/lib/analyzer/ml-classifier";
 import { assessSalaryRealism } from "../src/lib/analyzer/salary";
-import { parseRawEml } from "../src/lib/extractors";
+import { parseRawEml, ScannedPdfError } from "../src/lib/extractors";
 import { SAMPLE_CASES } from "../src/lib/samples";
 
 test("detects critical scam patterns in all scam sample cases", () => {
@@ -291,5 +294,93 @@ Infosys never charges any fee at any stage of recruitment.`,
   const posIds = new Set(result.positiveSignals.map((p) => p.id));
   assert.ok(posIds.has("POS_VERIFIED_BRAND_DOMAIN"));
   assert.ok(posIds.has("POS_ANTI_SCAM_POLICY"));
+});
+
+test("assessSalaryRealism and analyzeTextSync normalize Hinglish pay periods (rozana, mahine, hafte)", () => {
+  const hinglishDaily = assessSalaryRealism(
+    "Bina interview ghar baithe kamao ₹5000 rozana, koi skill nahi chahiye."
+  );
+  assert.ok(hinglishDaily);
+  assert.equal(hinglishDaily.isUnrealistic, true);
+  assert.equal(hinglishDaily.parsedMonthlyInr, 130000);
+
+  const hinglishMonthly = assessSalaryRealism(
+    "Typing work from home without interview ₹60,000 mahine confirm salary."
+  );
+  assert.ok(hinglishMonthly);
+  assert.equal(hinglishMonthly.isUnrealistic, true);
+  assert.equal(hinglishMonthly.parsedMonthlyInr, 60000);
+
+  const fullRun = analyzeTextSync({
+    text: `Badhai ho! Bina interview seedha joining. Ghar baithe kamao ₹5000 rozana. Fees jama karo ₹1499 UPI se.`,
+    recruiterEmail: "hr.wipro.desk@gmail.com",
+  });
+  assert.match(fullRun.resolvedSalary || "", /rozana/i);
+  assert.ok(fullRun.salaryAssessment?.isUnrealistic);
+});
+
+test("ML classifier achieves >= 0.85 precision, recall, and F1 on unseen validation set", () => {
+  const validationSet = [
+    {
+      label: 1 as const,
+      text: "Urgent Accenture fresher offer pay refundable security deposit 1999 via phonepe screenshot today",
+    },
+    {
+      label: 1 as const,
+      text: "Bina interview seedha joining fees jama karo 1500 whatsapp only aadhar bank details bhejo",
+    },
+    {
+      label: 1 as const,
+      text: "Work from home copy paste daily payout 4000 per day no skills no coding 10th pass apply",
+    },
+    {
+      label: 1 as const,
+      text: "Telegram youtube like subscribe merchant prepaid vip task usdt binance recharge commission",
+    },
+    {
+      label: 1 as const,
+      text: "Congratualtions salery oppertunity send cancelled cheque otp cvv for instant payroll setup",
+    },
+    {
+      label: 1 as const,
+      text: "Airport ground staff direct selection call letter transfer uniform gate pass fee via upi",
+    },
+    {
+      label: 0 as const,
+      text: "Role software engineer btech computer science coding round system design fixed ctc epf gratuity",
+    },
+    {
+      label: 0 as const,
+      text: "Company never charges any registration fee security deposit online assessment via greenhouse portal",
+    },
+    {
+      label: 0 as const,
+      text: "Internship stipend monthly react typescript code review mentor 6 months probation notice period",
+    },
+    {
+      label: 0 as const,
+      text: "Shortlisted candidates receive microsoft teams interview invite from official corporate domain",
+    },
+    {
+      label: 0 as const,
+      text: "Humari company kabhi nahi maangti registration fee interview aur technical test ke baad selection",
+    },
+    {
+      label: 0 as const,
+      text: "Offer acceptance deadline 7 business days authorized signatory registered office cin bangalore",
+    },
+  ];
+
+  const metrics = evaluateClassifierMetrics(validationSet);
+  assert.ok(metrics.precision >= 0.85, `Expected precision >= 0.85, got ${metrics.precision}`);
+  assert.ok(metrics.recall >= 0.85, `Expected recall >= 0.85, got ${metrics.recall}`);
+  assert.ok(metrics.f1 >= 0.85, `Expected F1 >= 0.85, got ${metrics.f1}`);
+});
+
+test("ScannedPdfError preserves dedicated error name for automatic PDF OCR fallback", () => {
+  const err = new ScannedPdfError("No selectable text in scanned PDF.");
+  assert.equal(err.name, "ScannedPdfError");
+  assert.ok(err instanceof Error);
+  assert.match(err.message, /No selectable text/);
 });
 

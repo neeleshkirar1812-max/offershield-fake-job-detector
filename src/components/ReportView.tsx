@@ -753,6 +753,54 @@ export function ReportView({
                 </li>
               ))}
             </ul>
+
+            <div className="no-print mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#0b111e]">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Official Verification &amp; Cybercrime Action Portals
+              </p>
+              <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
+                <a
+                  href="https://cybercrime.gov.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 py-1.5 text-red-700 hover:bg-red-500/20 dark:text-red-300"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  Report Cybercrime (1930)
+                </a>
+                <a
+                  href="https://sancharsaathi.gov.in/sfc/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  Chakshu WhatsApp/SMS Report
+                </a>
+                <a
+                  href="https://www.mca.gov.in/content/mca/global/en/mca/master-data/MDS.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1.5 text-sky-700 hover:bg-sky-500/20 dark:text-sky-300"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  Verify CIN on MCA Portal
+                </a>
+                {result.resolvedCompany && (
+                  <a
+                    href={`https://www.google.com/search?q=${encodeURIComponent(
+                      `${result.resolvedCompany} official careers portal recruitment fraud alert`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <ExternalLink className="h-3 w-3" />
+                    Search {result.resolvedCompany} Official Careers
+                  </a>
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="no-print">

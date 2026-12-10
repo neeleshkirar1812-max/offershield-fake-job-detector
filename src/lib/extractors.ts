@@ -1,6 +1,13 @@
 import type { InputType } from "./analyzer/types";
 import { assertSafePublicUrl } from "./ssrf";
 
+export class ScannedPdfError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ScannedPdfError";
+  }
+}
+
 export interface ExtractionOutput {
   text: string;
   suggestedInputType: InputType;
@@ -112,9 +119,9 @@ export async function extractTextFromFile(
     const pdf = await getDocumentProxy(new Uint8Array(buffer));
     const { text } = await extractText(pdf, { mergePages: true });
     const cleaned = (Array.isArray(text) ? text.join("\n") : text || "").trim();
-    if (!cleaned) {
-      throw new Error(
-        "No selectable text was found in this PDF (it may be a scanned image). Please upload a screenshot image (.png/.jpg) for automatic OCR or copy-paste the text."
+    if (cleaned.length < 15) {
+      throw new ScannedPdfError(
+        "No selectable text was found in this PDF (it appears to be a scanned image). Running browser OCR..."
       );
     }
     return {
