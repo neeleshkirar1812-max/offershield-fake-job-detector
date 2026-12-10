@@ -10,8 +10,10 @@ import {
   ExternalLink,
   Flag,
   Globe,
+  Languages,
   Mail,
   Printer,
+  Share2,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -60,6 +62,7 @@ export function ReportView({
   const [activeFindingId, setActiveFindingId] = useState<string | null>(
     result.findings[0]?.id || null
   );
+  const [adviceLang, setAdviceLang] = useState<"en" | "hi">("en");
   const [feedback, setFeedback] = useState<string | null>(initialFeedback || null);
   const [reportingOpen, setReportingOpen] = useState(false);
   const [reportSubmitting, setReportSubmitting] = useState(false);
@@ -86,10 +89,28 @@ export function ReportView({
   );
 
   const riskStyle = getRiskStyle(result.riskLevel);
+  const activeRecommendations =
+    adviceLang === "hi" && result.recommendationsHi?.length
+      ? result.recommendationsHi
+      : result.recommendations;
 
   const handleCopyReply = async () => {
     await navigator.clipboard.writeText(result.safeReplyTemplate);
     toast.success("Verification reply copied to clipboard.");
+  };
+
+  const handleCopyWarningCard = async () => {
+    const topFlags = result.findings
+      .slice(0, 3)
+      .map((f) => `- ${f.title}`)
+      .join("\n");
+    const reportUrl =
+      typeof window !== "undefined" && scanId
+        ? `${window.location.origin}/report/${scanId}`
+        : "";
+    const msg = `⚠️ *OfferShield Scam Alert*\nRisk Score: *${result.riskScore}/100 (${result.riskLevel})*\nCompany Claimed: ${result.resolvedCompany || "Unknown"}\nRecruiter Email/Domain: ${result.resolvedEmail || result.resolvedDomain || "N/A"}\n\nTop Red Flags:\n${topFlags || "- Verify carefully"}\n\nNever pay registration/deposit fees. Check cybercrime.gov.in or call 1930.${reportUrl ? `\nReport: ${reportUrl}` : ""}`;
+    await navigator.clipboard.writeText(msg);
+    toast.success("Shareable WhatsApp/group warning copied!");
   };
 
   const handleDownloadJson = () => {
@@ -169,6 +190,11 @@ export function ReportView({
                 <span className="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
                   Confidence: {result.confidence}
                 </span>
+                {typeof result.mlProbability === "number" && (
+                  <span className="rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:text-indigo-300">
+                    NLP Model: {Math.round(result.mlProbability * 100)}% Scam Match
+                  </span>
+                )}
                 {result.resolvedCompany && (
                   <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-300">
                     Company: {result.resolvedCompany}
@@ -186,26 +212,54 @@ export function ReportView({
               <div className="flex flex-wrap items-center justify-center gap-3 pt-1 text-xs text-slate-500 dark:text-slate-400 sm:justify-start">
                 {result.resolvedEmail && (
                   <span>
-                    Email: <strong className="text-slate-900 dark:text-slate-200">{result.resolvedEmail}</strong>
+                    Email:{" "}
+                    <strong className="text-slate-900 dark:text-slate-200">
+                      {result.resolvedEmail}
+                    </strong>
                   </span>
                 )}
                 {result.resolvedJobTitle && (
                   <span>
-                    Role: <strong className="text-slate-900 dark:text-slate-200">{result.resolvedJobTitle}</strong>
+                    Role:{" "}
+                    <strong className="text-slate-900 dark:text-slate-200">
+                      {result.resolvedJobTitle}
+                    </strong>
                   </span>
                 )}
                 {result.resolvedSalary && (
                   <span>
-                    Offered Pay: <strong className="text-slate-900 dark:text-slate-200">{result.resolvedSalary}</strong>
+                    Offered Pay:{" "}
+                    <strong className="text-slate-900 dark:text-slate-200">
+                      {result.resolvedSalary}
+                    </strong>
                   </span>
                 )}
               </div>
+              {result.salaryAssessment && (
+                <p
+                  className={`text-xs font-medium ${
+                    result.salaryAssessment.isUnrealistic
+                      ? "text-orange-600 dark:text-orange-300"
+                      : "text-slate-500 dark:text-slate-400"
+                  }`}
+                >
+                  Pay Math Check: {result.salaryAssessment.summary}
+                </p>
+              )}
             </div>
           </div>
 
           {/* Action Toolbar */}
           <div className="no-print flex flex-wrap items-center justify-center gap-2 lg:flex-col lg:items-end">
             <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleCopyWarningCard}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 transition hover:bg-amber-500/20 dark:text-amber-300"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                Share Warning
+              </button>
               <button
                 type="button"
                 onClick={handleDownloadJson}
@@ -489,6 +543,22 @@ export function ReportView({
               </ul>
             )}
 
+            {result.unwrappedLinks && result.unwrappedLinks.length > 0 && (
+              <div className="space-y-1 rounded-lg border border-amber-500/30 bg-amber-50 p-3 dark:bg-amber-950/20">
+                <p className="font-semibold text-amber-800 dark:text-amber-300">
+                  Shortened Link Redirect Destinations
+                </p>
+                {result.unwrappedLinks.map((u) => (
+                  <p
+                    key={u.shortUrl}
+                    className="break-all font-mono text-[11px] text-slate-700 dark:text-slate-300"
+                  >
+                    {u.shortUrl} → <strong>{u.finalUrl}</strong>
+                  </p>
+                ))}
+              </div>
+            )}
+
             {result.entities.emailHeaders && (
               <div className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#0b111e]">
                 <p className="flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
@@ -621,7 +691,7 @@ export function ReportView({
         </div>
       </div>
 
-      {/* Extracted Entities + Recommendations + Safe Reply */}
+      {/* Extracted Entities + Recommendations (Bilingual EN/HI) + Safe Reply */}
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="print-card min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-5">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
@@ -638,11 +708,40 @@ export function ReportView({
 
         <div className="print-card min-w-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-7">
           <div>
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-              Recommended Safety Actions
-            </h3>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                {adviceLang === "hi"
+                  ? "Ab Mujhe Kya Karna Chahiye?"
+                  : "Recommended Safety Actions"}
+              </h3>
+              <div className="no-print inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setAdviceLang("en")}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition ${
+                    adviceLang === "en"
+                      ? "bg-white text-slate-900 shadow-sm dark:bg-sky-500 dark:text-slate-950"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  <Languages className="h-3 w-3" />
+                  English
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAdviceLang("hi")}
+                  className={`rounded-md px-2.5 py-1 font-semibold transition ${
+                    adviceLang === "hi"
+                      ? "bg-white text-slate-900 shadow-sm dark:bg-sky-500 dark:text-slate-950"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  हिंदी / Hinglish
+                </button>
+              </div>
+            </div>
             <ul className="space-y-2">
-              {result.recommendations.map((rec, i) => (
+              {activeRecommendations.map((rec, i) => (
                 <li
                   key={i}
                   className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-[#0b111e] dark:text-slate-200"

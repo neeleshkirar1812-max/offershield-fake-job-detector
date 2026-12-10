@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const CreateReportSchema = z.object({
   reportedEntity: z.string().trim().min(3).max(160),
@@ -44,6 +45,18 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const ip = getClientIp(req);
+  const limit = checkRateLimit(`report:${ip}`, 15, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many reports submitted. Please wait before submitting again." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limit.retryAfterSeconds) },
+      }
+    );
+  }
+
   try {
     const body = await req.json();
     const parsed = CreateReportSchema.safeParse(body);

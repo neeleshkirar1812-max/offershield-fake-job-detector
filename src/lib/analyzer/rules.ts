@@ -35,12 +35,11 @@ export const CATEGORY_CONFIG: Record<
 };
 
 const NEGATION_CONTEXT_REGEX =
-  /(?:\b(?:no|not|never|zero|neither|nor|without|don'?t|doesn'?t|do\s+not|does\s+not|will\s+not|won'?t|cannot|can'?t|free\s+of|beware\s+of|report\s+any|strictly\s+prohibited|fake\s+calls?\s+asking)\b[^.!?\n]{0,55})$/i;
+  /(?:\b(?:no|not|never|zero|neither|nor|without|don'?t|doesn'?t|do\s+not|does\s+not|will\s+not|won'?t|cannot|can'?t|free\s+of|beware\s+of|report\s+any|strictly\s+prohibited|fake\s+calls?\s+asking|nahi|mat|kabhi\s+nahi)\b[^.!?\n]{0,55})$/i;
 
 export function hasNegationPrefix(text: string, matchIndex: number): boolean {
   const windowStart = Math.max(0, matchIndex - 65);
   const prefix = text.slice(windowStart, matchIndex);
-  // Stop at sentence boundary so earlier sentences don't negate later sentences
   const lastBoundary = Math.max(
     prefix.lastIndexOf("."),
     prefix.lastIndexOf("\n"),
@@ -51,7 +50,7 @@ export function hasNegationPrefix(text: string, matchIndex: number): boolean {
 }
 
 export const PATTERN_RULES: PatternRule[] = [
-  // 1. PAYMENT & REGISTRATION FEE DEMANDS
+  // 1. PAYMENT & REGISTRATION FEE DEMANDS (English + Hinglish)
   {
     code: "PAY_REG_FEE",
     category: "payment_demand",
@@ -65,8 +64,9 @@ export const PATTERN_RULES: PatternRule[] = [
     respectNegation: true,
     patterns: [
       /\b(?:registration|onboarding|joining|offer\s+letter|appointment|enrollment|enrolment|portal|activation|file\s+opening|document\s+processing|application)\s+(?:fee|fees|charges?|amount|cost|payment)\b/i,
-      /\b(?:pay|deposit|transfer|remit|send)\b[^.!?\n]{0,45}\b(?:registration|processing|joining|onboarding)\s*(?:fee|charge|amount)?\b/i,
+      /\b(?:pay|deposit|transfer|remit|send|bhejo|jama\s+karo|jama\s+karein)\b[^.!?\n]{0,45}\b(?:registration|processing|joining|onboarding)\s*(?:fee|charge|amount)?\b/i,
       /\b(?:mandatory|compulsory|nominal)\s+(?:fee|charge|charges|payment)\b/i,
+      /\b(?:fees?\s+jama\s+(?:karo|karein)|paise\s+bhejo|paisa\s+bhejo|deposit\s+bhejo|charge\s+jama\s+karo)\b/i,
     ],
   },
   {
@@ -82,8 +82,8 @@ export const PATTERN_RULES: PatternRule[] = [
     respectNegation: true,
     patterns: [
       /\b(?:refundable|100%\s*refundable|fully\s*refundable|returnable)\s+(?:security\s+)?(?:deposit|fee|amount|charges?|caution\s+money)\b/i,
-      /\bsecurity\s+(?:deposit|amount|fee|bond\s+money)\b[^.!?\n]{0,45}\b(?:pay|submit|transfer|required|mandatory|refund|first\s+salary)\b/i,
-      /\b(?:refunded|reimbursed|returned)\s+(?:in|with|along\s+with)\s+(?:your\s+)?(?:first|1st)\s+(?:month\s+)?salary\b/i,
+      /\bsecurity\s+(?:deposit|amount|fee|bond\s+money)\b[^.!?\n]{0,45}\b(?:pay|submit|transfer|required|mandatory|refund|first\s+salary|bhejo|jama)\b/i,
+      /\b(?:refunded|reimbursed|returned|wapas\s+mil\s+jayega)\s+(?:in|with|along\s+with)?\s*(?:your\s+)?(?:first|1st)\s+(?:month\s+)?salary\b/i,
     ],
   },
   {
@@ -98,10 +98,10 @@ export const PATTERN_RULES: PatternRule[] = [
       "Real employers procure and ship equipment directly via internal IT or reimburse approved expenses after onboarding—never via candidate UPI transfers.",
     respectNegation: true,
     patterns: [
-      /\b(?:laptop|macbook|equipment|system|it\s+asset|workstation|welcome\s+kit|uniform|id\s+card|gate\s+pass)\s+(?:security\s+)?(?:deposit|fee|charges?|courier\s+charge|shipping\s+fee|insurance)\b/i,
+      /\b(?:laptop|macbook|equipment|system|it\s+asset|workstation|welcome\s+kit|kit|uniform|id\s+card|gate\s+pass)\s+(?:security\s+)?(?:deposit|fee|charges?|courier\s+charge|shipping\s+fee|insurance)\b/i,
       /\b(?:background\s+verification|bgv|police\s+verification|document\s+verification|kyc\s+verification|medical\s+test|skill\s+assessment|certification)\s+(?:fee|fees|charge|charges|cost)\b/i,
       /\b(?:training|induction|boot\s*camp|certification)\s+(?:fee|fees|charges?|deposit)\b[^.!?\n]{0,45}\b(?:pay|before|mandatory|joining|confirm)\b/i,
-      /\b(?:pay|transfer)\b[^.!?\n]{0,40}\b(?:for|towards)\s+(?:your\s+)?(?:laptop|welcome\s+kit|training|verification|id\s+card)\b/i,
+      /\b(?:pay|transfer|bhejo|jama)\b[^.!?\n]{0,40}\b(?:for|towards)\s+(?:your\s+)?(?:laptop|welcome\s+kit|training|verification|id\s+card)\b/i,
     ],
   },
   {
@@ -116,9 +116,10 @@ export const PATTERN_RULES: PatternRule[] = [
       "Block the sender immediately and report the UPI ID to your payment app and cybercrime.gov.in / helpline 1930.",
     respectNegation: true,
     patterns: [
-      /\b(?:pay|send|transfer|deposit|recharge|top\s*up|complete\s+payment)\b[^.!?\n]{0,55}\b(?:upi|gpay|google\s*pay|phonepe|paytm|qr\s*code|scan\s+(?:the\s+)?qr|gift\s*card|usdt|binance|crypto|bitcoin|zelle|cashapp|western\s+union)\b/i,
+      /\b(?:pay|send|transfer|deposit|recharge|top\s*up|complete\s+payment|bhejo|karo)\b[^.!?\n]{0,55}\b(?:upi|gpay|google\s*pay|phonepe|paytm|qr\s*code|scan\s+(?:the\s+)?qr|gift\s*card|usdt|binance|crypto|bitcoin|zelle|cashapp|western\s+union)\b/i,
       /\b(?:upi\s*id|gpay\s*no|phonepe\s*no|paytm\s*number)\s*[:-]/i,
-      /\b(?:send|share)\s+(?:the\s+)?(?:payment\s+)?(?:screenshot|utr|transaction\s+id|receipt)\b/i,
+      /\b(?:send|share|bhejo)\s+(?:the\s+)?(?:payment\s+)?(?:screenshot|utr|transaction\s+id|receipt)\b/i,
+      /\b(?:upi\s+karo|gpay\s+karo|phonepe\s+karo)\b/i,
     ],
   },
   {
@@ -151,8 +152,8 @@ export const PATTERN_RULES: PatternRule[] = [
     advice:
       "Insist on official corporate email and verified video interview links (Zoom/Teams/Google Meet from a company calendar invite).",
     patterns: [
-      /\b(?:contact|message|ping|text|reach\s+out|send\s+details|join|interview|hr\s+round)\b[^.!?\n]{0,45}\b(?:on|via|through)\s+(?:whatsapp|telegram)\b/i,
-      /\b(?:whatsapp|telegram)\s*(?:no|number|id|link|channel|group)?\s*[:\-@]/i,
+      /\b(?:contact|message|ping|text|reach\s+out|send\s+details|join|interview|hr\s+round|apply|reply|baat\s+karo|message\s+karo)\b[^.!?\n]{0,45}\b(?:on|via|through|pe|par)\s+(?:whatsapp|telegram)\b/i,
+      /\b(?:whatsapp|telegram)\s*(?:no|number|id|link|channel|group|only)?\s*[:\-@]/i,
       /(?:t\.me|telegram\.me|wa\.me|chat\.whatsapp\.com)\/[a-zA-Z0-9_+.-]+/i,
     ],
   },
@@ -168,7 +169,7 @@ export const PATTERN_RULES: PatternRule[] = [
       "Genuine companies—even for fresher hiring—conduct verifiable interviews or proctored assessments before issuing offers.",
     respectNegation: true,
     patterns: [
-      /\b(?:no\s+interview|without\s+(?:any\s+)?interview|direct\s+(?:selection|joining|offer|hiring)|100%\s+job\s+guarantee|guaranteed\s+placement)\b/i,
+      /\b(?:no\s+interview|without\s+(?:any\s+)?interview|direct\s+(?:selection|joining|offer|hiring)|100%\s+job\s+guarantee|guaranteed\s+placement|bina\s+interview|seedha\s+joining)\b/i,
       /\b(?:interview\s+(?:via|through|on)\s+(?:text|chat|telegram|whatsapp|google\s+form)|selected\s+directly\s+based\s+on\s+(?:your\s+)?resume)\b/i,
       /\b(?:instant\s+offer\s+letter|offer\s+letter\s+within\s+\d+\s*(?:mins?|minutes?|hours?))\b/i,
     ],
@@ -215,7 +216,8 @@ export const PATTERN_RULES: PatternRule[] = [
       "Real employers give candidates multiple business days to review offer terms and never threaten cancellation over instant payments.",
     patterns: [
       /\b(?:within|in\s+the\s+next)\s+\d+\s*(?:mins?|minutes?|hrs?|hours?)\b[^.!?\n]{0,55}\b(?:pay|deposit|confirm|submit|expire|cancel|forfeit|slot)\b/i,
-      /\b(?:last\s+\d+\s+(?:slots?|seats?|vacancies)|limited\s+seats?\s+remaining|offer\s+(?:expires?|valid\s+only)\s+today|before\s+\d+\s*(?:pm|am)\s+today)\b/i,
+      /\b(?:last\s+\d+\s+(?:slots?|seats?|vacancies)|last\s+seat|limited\s+seats?\s+remaining|offer\s+(?:expires?|valid\s+only)\s+today|before\s+\d+\s*(?:pm|am)\s+today)\b/i,
+      /\b(?:aaj\s+hi\s+pay\s+karo|jaldi\s+jama\s+karo|seat\s+cancel\s+ho\s+jayegi)\b/i,
       /\b(?:failure\s+to\s+(?:pay|deposit|complete)|failing\s+which)\b[^.!?\n]{0,50}\b(?:cancel|revoke|allotted\s+to\s+next|terminate)\b/i,
     ],
   },
@@ -246,9 +248,9 @@ export const PATTERN_RULES: PatternRule[] = [
     advice:
       "Compare the offered hourly/monthly rate against genuine entry-level market benchmarks on AmbitionBox, Glassdoor, or Levels.fyi.",
     patterns: [
-      /\b(?:earn|income|salary|make)\b[^.!?\n]{0,35}(?:₹|rs\.?|inr|\$)\s*(?:\d[\d,]*)\s*(?:[-–to]+\s*(?:₹|rs\.?|inr|\$)?\s*\d[\d,]*)?\s*(?:per\s+(?:day|week|hour)|\/(?:day|week|hr)|daily|weekly)\b/i,
-      /\b(?:data\s+entry|copy\s+paste|form\s+filling|typing\s+job|ad\s+posting|sms\s+sending)\b[^.!?\n]{0,65}(?:work\s+from\s+home|mobile\s+phone|no\s+experience|daily\s+payout|weekly\s+payment)\b/i,
-      /\b(?:1\s*[-–]\s*2|two)\s+hours?\s+(?:daily|a\s+day)\b[^.!?\n]{0,45}\b(?:earn|₹|rs\.?|inr|\$)\b/i,
+      /\b(?:earn|income|salary|make|kamao|kamaye)\b[^.!?\n]{0,35}(?:₹|rs\.?|inr|\$)\s*(?:\d[\d,]*)\s*(?:[-–to]+\s*(?:₹|rs\.?|inr|\$)?\s*\d[\d,]*)?\s*(?:per\s+(?:day|week|hour)|\/(?:day|week|hr)|daily|weekly|rozana)\b/i,
+      /\b(?:data\s+entry|copy\s+paste|form\s+filling|typing\s+job|ad\s+posting|sms\s+sending|ghar\s+baithe)\b[^.!?\n]{0,65}(?:work\s+from\s+home|mobile\s+phone|mobile\s+se\s+kaam|no\s+experience|daily\s+payout|weekly\s+payment)\b/i,
+      /\b(?:1\s*[-–]\s*2|two)\s+hours?\s+(?:daily|a\s+day)\b[^.!?\n]{0,45}\b(?:earn|kamao|₹|rs\.?|inr|\$)\b/i,
     ],
   },
   {
@@ -262,7 +264,7 @@ export const PATTERN_RULES: PatternRule[] = [
     advice:
       "Genuine high-paying fresher roles require specific technical, analytical, or communication assessments.",
     patterns: [
-      /\b(?:no\s+(?:skills?|experience|degree|coding|qualification)\s+required|anyone\s+can\s+(?:apply|earn)|housewives?\s*,?\s*students?\s*,?\s*freshers?)\b/i,
+      /\b(?:no\s+(?:skills?|experience|degree|coding|qualification)\s+required|anyone\s+can\s+(?:apply|earn)|housewives?\s*,?\s*students?\s*,?\s*freshers?|10th\s+pass|12th\s+pass)\b/i,
     ],
   },
 
@@ -274,11 +276,11 @@ export const PATTERN_RULES: PatternRule[] = [
     weight: 15,
     title: "Aggressive sensitive ID or banking demand upfront",
     description:
-      "Requesting bank passbook copies, ATM/debit details, blank cheques, or Aadhaar/PAN before a verified interview or portal login exposes candidates to identity theft.",
+      "Requesting bank passbook copies, ATM/debit details, blank cheques, OTPs, or Aadhaar/PAN before a verified interview or portal login exposes candidates to identity theft.",
     advice:
       "Only upload KYC documents inside an official password-protected company HR portal after verifying your offer directly with the employer.",
     patterns: [
-      /\b(?:send|submit|share|attach|whatsapp)\b[^.!?\n]{0,55}\b(?:aadhaar|aadhar|pan\s*card|bank\s+passbook|cancelled\s+cheque|blank\s+cheque|atm\s+pin|cvv|debit\s+card|ssn)\b/i,
+      /\b(?:send|submit|share|attach|whatsapp|bhejo|dena)\b[^.!?\n]{0,55}\b(?:aadhaar|aadhar|pan\s*card|bank\s+passbook|bank\s+details|cancelled\s+cheque|blank\s+cheque|atm\s+pin|cvv|otp|debit\s+card|ssn)\b/i,
     ],
   },
   {
@@ -310,6 +312,20 @@ export const PATTERN_RULES: PatternRule[] = [
       /\[(?:insert|candidate|company|date|name|salary|address)[^\]]{0,30}\]|<<[^>]{2,30}>>|\bDD\/MM\/YYYY\b/i,
     ],
   },
+  {
+    code: "DOC_SCAM_TYPOS",
+    category: "document_forensics",
+    severity: "LOW",
+    weight: 6,
+    title: "Frequent spelling typos typical of fake offer templates",
+    description:
+      "Detected spelling errors commonly found in cloned scam offer letters and phishing emails.",
+    advice:
+      "Genuine corporate HR templates are legally reviewed and rarely contain misspelled core words like 'salary', 'verification', or 'congratulations'.",
+    patterns: [
+      /\b(?:congratualtions|congradulations|salery|sallery|oppertunity|oportunity|interveiw|intreview|documnts|doccuments|verfication|varification|compnay|recieved|requried|immediatly|refunable|refndable|registartion|appointmnt|candiate)\b/i,
+    ],
+  },
 
   // 6. TASK / CRYPTO / MONEY MULE SCAMS
   {
@@ -337,7 +353,7 @@ export const POSITIVE_RULES: PositivePatternRule[] = [
       "Document explicitly states that the employer does not charge any registration, interview, or security deposit fee.",
     weight: 8,
     patterns: [
-      /\b(?:does\s+not|do\s+not|never)\s+charge\s+(?:any\s+)?(?:fee|fees|registration|deposit|money|amount)\b/i,
+      /\b(?:does\s+not|do\s+not|never)\s+charges?\s+(?:any\s+)?(?:fee|fees|registration|deposit|money|amount)\b/i,
       /\bno\s+(?:registration|application|processing)\s+fee(?:s)?\s+(?:at\s+any\s+stage|required|charged)\b/i,
     ],
   },

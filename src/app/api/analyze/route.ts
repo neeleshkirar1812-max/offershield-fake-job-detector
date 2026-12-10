@@ -3,8 +3,9 @@ import { z } from "zod";
 import { analyzeTextSync } from "@/lib/analyzer/engine";
 import { extractEntities, inferMetadata } from "@/lib/analyzer/entities";
 import { runOptionalAiAudit } from "@/lib/ai-audit";
-import { runLiveDomainLookup } from "@/lib/forensics";
+import { runLiveDomainLookup, unwrapShortenedUrls } from "@/lib/forensics";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const AnalyzeSchema = z.object({
   text: z
@@ -28,6 +29,18 @@ const AnalyzeSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const ip = getClientIp(req);
+  const limit = checkRateLimit(`analyze:${ip}`, 30, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many scan requests. Please wait a moment and try again." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limit.retryAfterSeconds) },
+      }
+    );
+  }
+
   try {
     const body = await req.json();
     const parsed = AnalyzeSchema.safeParse(body);
@@ -52,11 +65,14 @@ export async function POST(req: Request) {
       offeredSalary: input.offeredSalary,
     });
 
-    const liveIntel = input.performLiveLookups
-      ? await runLiveDomainLookup(preMeta.resolvedDomain)
-      : { lookupStatus: "SKIPPED" as const };
+    const [liveIntel, unwrappedLinks] = input.performLiveLookups
+      ? await Promise.all([
+          runLiveDomainLookup(preMeta.resolvedDomain),
+          unwrapShortenedUrls(preEntities.shortenedUrls),
+        ])
+      : [{ lookupStatus: "SKIPPED" as const }, []];
 
-    const result = analyzeTextSync(input, liveIntel);
+    const result = analyzeTextSync(input, liveIntel, unwrappedLinks);
 
     // Check local Community Threat Intelligence table for matches
     const candidatesToMatch = Array.from(

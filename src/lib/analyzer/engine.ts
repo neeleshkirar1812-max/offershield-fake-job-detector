@@ -8,7 +8,14 @@ import {
   TRUSTED_ATS_DOMAINS,
 } from "./brands";
 import { detectInputType, extractEntities, inferMetadata } from "./entities";
-import { CATEGORY_CONFIG, hasNegationPrefix, PATTERN_RULES, POSITIVE_RULES } from "./rules";
+import { classifyJobTextProbability } from "./ml-classifier";
+import {
+  CATEGORY_CONFIG,
+  hasNegationPrefix,
+  PATTERN_RULES,
+  POSITIVE_RULES,
+} from "./rules";
+import { assessSalaryRealism } from "./salary";
 import type {
   AnalysisInput,
   AnalysisResult,
@@ -18,6 +25,7 @@ import type {
   Finding,
   PositiveSignal,
   RiskLevel,
+  UnwrappedLink,
 } from "./types";
 
 function clamp(val: number, min: number, max: number): number {
@@ -117,58 +125,84 @@ function buildRecommendations(
   findings: Finding[],
   domainIntel: DomainIntel,
   resolvedCompany: string | null
-): string[] {
-  const recs: string[] = [];
+): { en: string[]; hi: string[] } {
+  const en: string[] = [];
+  const hi: string[] = [];
   const codes = new Set(findings.map((f) => f.ruleCode));
 
   if (
     codes.has("PAY_REG_FEE") ||
     codes.has("PAY_REFUNDABLE_DEPOSIT") ||
     codes.has("PAY_LAPTOP_TRAINING_BGV") ||
-    codes.has("PAY_UPI_CRYPTO_CHANNEL")
+    codes.has("PAY_UPI_CRYPTO_CHANNEL") ||
+    codes.has("PAY_OBFUSCATED_FEE")
   ) {
-    recs.push(
+    en.push(
       "STOP & DO NOT PAY: No genuine company charges registration, laptop deposit, BGV, or onboarding fees."
+    );
+    hi.push(
+      "RUK JAYEIN — EK BHI RUPAYA MAT DEIN: Asli companies registration, laptop deposit, BGV ya joining ke liye kabhi fees nahi leti."
     );
   }
 
   if (domainIntel.officialBrandMatch && !domainIntel.officialBrandMatch.isVerifiedOfficial) {
-    recs.push(
+    en.push(
       `Verify directly on ${domainIntel.officialBrandMatch.brand}'s official careers domain (${domainIntel.officialBrandMatch.officialDomains.join(" / ")}) before sharing documents.`
     );
+    hi.push(
+      `Koi bhi document bhejne se pehle ${domainIntel.officialBrandMatch.brand} ke official domain (${domainIntel.officialBrandMatch.officialDomains.join(" / ")}) par jaakar khud verify karein.`
+    );
   } else if (resolvedCompany) {
-    recs.push(
+    en.push(
       `Search "${resolvedCompany} official careers portal" independently and confirm whether this requisition ID or recruiter exists.`
+    );
+    hi.push(
+      `Google par "${resolvedCompany} official careers portal" search karein aur check karein ki yeh job ID aur recruiter asli hai ya nahi.`
     );
   }
 
   if (codes.has("OFF_MESSAGING_APP")) {
-    recs.push(
+    en.push(
       "Refuse WhatsApp/Telegram-only onboarding; insist on an official corporate email thread and scheduled video interview."
+    );
+    hi.push(
+      "Sirf WhatsApp/Telegram par hone wale interview aur offer ko reject karein — official corporate email aur video call ki maang karein."
     );
   }
 
   if (codes.has("DOC_SENSITIVE_PII_PREJOIN")) {
-    recs.push(
-      "Do NOT send Aadhaar, PAN, bank passbook, or cancelled cheque copies over email/chat."
+    en.push(
+      "Do NOT send Aadhaar, PAN, bank passbook, OTP, or cancelled cheque copies over email/chat."
+    );
+    hi.push(
+      "Verified interview aur official HR portal ke bina Aadhaar, PAN, bank passbook ya OTP kisi ko bhi na bhejein."
     );
   }
 
   if (riskLevel === "CRITICAL" || riskLevel === "HIGH") {
-    recs.push(
+    en.push(
       "If you already paid or shared IDs, contact your bank immediately, call Cybercrime Helpline 1930 (India) or report at cybercrime.gov.in / reportfraud.ftc.gov."
     );
+    hi.push(
+      "Agar aapne paise transfer kar diye hain ya ID bhej di hai, toh turant apne bank ko call karein, Cybercrime Helpline 1930 par call karein aur cybercrime.gov.in par complaint darj karein."
+    );
   } else if (riskLevel === "MODERATE") {
-    recs.push(
+    en.push(
       "Proceed cautiously: request a live video call with the hiring manager and verify the recruiter on LinkedIn before proceeding."
     );
+    hi.push(
+      "Savdhani rakhein: aage badhne se pehle hiring manager ke saath live video interview aur LinkedIn profile verify karein."
+    );
   } else {
-    recs.push(
+    en.push(
       "No major scam indicators found, but always double-check that the sender domain exactly matches the employer's official site."
+    );
+    hi.push(
+      "Koi bada scam sanket nahi mila, fir bhi sender email ka domain company ki official website se milakar verify zaroor karein."
     );
   }
 
-  return recs;
+  return { en, hi };
 }
 
 function buildSafeReplyTemplate(
@@ -188,7 +222,8 @@ function buildSafeReplyTemplate(
 
 export function analyzeTextSync(
   input: AnalysisInput,
-  liveDomainIntel?: Partial<DomainIntel>
+  liveDomainIntel?: Partial<DomainIntel>,
+  unwrappedLinks: UnwrappedLink[] = []
 ): AnalysisResult {
   const text = input.text.trim();
   const detectedInputType = detectInputType(text, input.inputType);
@@ -197,6 +232,13 @@ export function analyzeTextSync(
     sourceUrl: input.sourceUrl,
     claimedCompany: input.claimedCompany,
   });
+
+  // Include any unwrapped destination domains in entity intelligence
+  for (const link of unwrappedLinks) {
+    if (link.finalDomain && !entities.domains.includes(link.finalDomain)) {
+      entities.domains.push(link.finalDomain);
+    }
+  }
 
   const metadata = inferMetadata(text, entities, {
     claimedCompany: input.claimedCompany,
@@ -210,10 +252,7 @@ export function analyzeTextSync(
   const domainIntel: DomainIntel = {
     ...baseIntel,
     ...liveDomainIntel,
-    notes: [
-      ...baseIntel.notes,
-      ...(liveDomainIntel?.notes || []),
-    ],
+    notes: [...baseIntel.notes, ...(liveDomainIntel?.notes || [])],
   };
 
   const findings: Finding[] = [];
@@ -251,14 +290,83 @@ export function analyzeTextSync(
           endIndex: match.index + match[0].length,
         });
         ruleFired = true;
-        break; // Avoid double-scoring same rule repeatedly; keep first strong highlight
+        break;
       }
 
       if (ruleFired) break;
     }
   }
 
-  // 2. Identity & Domain Forensics rules
+  // 2. Salary Realism Math Evaluator
+  const salaryAssessment = assessSalaryRealism(text, metadata.resolvedSalary);
+  if (
+    salaryAssessment?.isUnrealistic &&
+    !findings.some((f) => f.ruleCode === "SAL_UNREALISTIC_WFH")
+  ) {
+    findings.push({
+      id: createFindingId("SAL_MATH_OUTLIER", idx++),
+      ruleCode: "SAL_MATH_OUTLIER",
+      category: "salary_anomaly",
+      severity: "HIGH",
+      weight: 13,
+      title: "Salary-to-requirement mismatch detected",
+      description: salaryAssessment.summary,
+      advice:
+        "Compare the implied monthly/LPA salary against entry-level market ranges on AmbitionBox or Glassdoor.",
+      matchText: metadata.resolvedSalary || undefined,
+      ...locateSubstring(text, metadata.resolvedSalary || ""),
+    });
+  }
+
+  // 3. Cross-Document Brand Contradiction (e.g. header says TCS, footer/email says Infosys)
+  if (mentionedBrands.length >= 2) {
+    const distinctBrandNames = mentionedBrands.map((b) => b.name);
+    // Only flag contradiction in formal Offer Letter or Email where multiple employers shouldn't be mixed
+    // unless one is merely an IT service/payment rail (e.g., Paytm/PhonePe shouldn't count as conflicting employer if mentioned as payment)
+    const nonPaymentBrands = distinctBrandNames.filter(
+      (b) => !["Paytm", "Google"].includes(b)
+    );
+    if (
+      nonPaymentBrands.length >= 2 &&
+      (detectedInputType === "OFFER_LETTER" || detectedInputType === "EMAIL")
+    ) {
+      findings.push({
+        id: createFindingId("DOC_BRAND_CONTRADICTION", idx++),
+        ruleCode: "DOC_BRAND_CONTRADICTION",
+        category: "document_forensics",
+        severity: "HIGH",
+        weight: 16,
+        title: `Conflicting employer names inside same document (${nonPaymentBrands.slice(0, 2).join(" vs ")})`,
+        description:
+          "Cloned fake offer templates frequently leave a different company's name inside the body or email address.",
+        advice:
+          "Inspect every header, footer, and contact domain carefully—genuine offer letters belong to a single legal entity.",
+      });
+    }
+  }
+
+  // 4. Unwrapped Shortened URL Brand / TLD Inspection
+  for (const link of unwrappedLinks) {
+    const destMatch = evaluateBrandDomainMatch(link.finalDomain, mentionedBrands);
+    const destTld = link.finalDomain.split(".").pop()?.toLowerCase() || "";
+    if (destMatch?.isLookalike || SUSPICIOUS_TLDS.has(destTld)) {
+      findings.push({
+        id: createFindingId("OFF_UNWRAPPED_PHISHING_URL", idx++),
+        ruleCode: "OFF_UNWRAPPED_PHISHING_URL",
+        category: "identity_spoofing",
+        severity: "CRITICAL",
+        weight: 22,
+        title: `Shortened link redirects to suspicious domain (${link.finalDomain})`,
+        description: `${link.shortUrl} resolves to ${link.finalUrl} (${link.hops} hop${link.hops > 1 ? "s" : ""}), which mimics or uses a high-risk domain.`,
+        advice: "Never click shortened links redirecting to unofficial domains.",
+        matchText: link.shortUrl,
+        ...locateSubstring(text, link.shortUrl),
+      });
+      break;
+    }
+  }
+
+  // 5. Identity & Domain Forensics rules
   const emailHeaders = entities.emailHeaders;
   if (domainIntel.isDisposable && domainIntel.domain) {
     findings.push({
@@ -413,7 +521,7 @@ export function analyzeTextSync(
       weight: 15,
       title: `Domain ${domainIntel.domain} has no valid mail (MX) records`,
       description:
-        "The recruiter's domain cannot legitimately receive corporate emails—a strong sign of a spoofed or nonexistent domain.",
+        "The recruiter's domain cannot legitimately receive corporate emails—a strong sign of a spoofed or non-existent domain.",
       advice: "Do not trust emails claiming to originate from a domain without MX records.",
     });
   }
@@ -452,7 +560,7 @@ export function analyzeTextSync(
     });
   }
 
-  // 3. Offer Letter structural checks (only when OFFER_LETTER)
+  // 6. Offer Letter structural checks
   if (detectedInputType === "OFFER_LETTER") {
     const hasOfficialIdentifiers =
       /\b(?:cin|gstin|gst\s+no|registered\s+office|llpin|corporate\s+identity|hr\s+manager|talent\s+acquisition|human\s+resources|authorized\s+signatory)\b/i.test(
@@ -506,7 +614,7 @@ export function analyzeTextSync(
     }
   }
 
-  // 4. Positive trust signals
+  // 7. Positive trust signals
   const positiveSignals: PositiveSignal[] = [];
   for (const pos of POSITIVE_RULES) {
     if (pos.patterns.some((p) => p.test(text))) {
@@ -553,7 +661,11 @@ export function analyzeTextSync(
     });
   }
 
-  // 5. Aggregate category scores & compute overall calibrated risk score
+  // 8. Statistical ML Probability Classifier (0-15 pts when strong scam language detected)
+  const mlProbability = classifyJobTextProbability(text);
+  const mlPoints = mlProbability >= 0.65 ? Math.round((mlProbability - 0.5) * 30) : 0;
+
+  // 9. Aggregate category scores & compute overall calibrated risk score
   const categorySums: Record<CategoryKey, { score: number; count: number }> = {
     payment_demand: { score: 0, count: 0 },
     identity_spoofing: { score: 0, count: 0 },
@@ -591,16 +703,20 @@ export function analyzeTextSync(
     positiveSignals.reduce((acc, p) => acc + p.weight, 0)
   );
 
-  let rawScore = totalRiskWeight - totalPositiveWeight;
+  // Only add ML lift if at least 1 rule fired OR text is strongly scammy without verified official safeguards
+  const effectiveMlBoost =
+    findings.length > 0 || positiveSignals.length === 0 ? mlPoints : 0;
 
-  // Critical Risk Floors: demanding upfront registration/deposit/UPI/mule or spoofing a major brand cannot be masked by filler text!
+  let rawScore = totalRiskWeight + effectiveMlBoost - totalPositiveWeight;
+
   const hasPaymentDemand = categorySums.payment_demand.count > 0;
   const hasTaskMule = categorySums.task_crypto_mule.count > 0;
   const hasBrandSpoof =
     Boolean(domainIntel.officialBrandMatch?.isFreeWebmailSpoof) ||
     Boolean(domainIntel.officialBrandMatch?.isLookalike) ||
     Boolean(emailHeaders?.replyToMismatch) ||
-    Boolean(emailHeaders?.authFailure);
+    Boolean(emailHeaders?.authFailure) ||
+    findings.some((f) => f.ruleCode === "OFF_UNWRAPPED_PHISHING_URL");
 
   if (
     (hasPaymentDemand || hasTaskMule) &&
@@ -654,6 +770,13 @@ export function analyzeTextSync(
     suggestedTitleParts.push(metadata.resolvedEmail);
   }
 
+  const recs = buildRecommendations(
+    riskLevel,
+    findings,
+    domainIntel,
+    metadata.resolvedCompany
+  );
+
   return {
     riskScore,
     riskLevel,
@@ -667,17 +790,17 @@ export function analyzeTextSync(
     resolvedDomain: metadata.resolvedDomain,
     resolvedJobTitle: metadata.resolvedJobTitle,
     resolvedSalary: metadata.resolvedSalary,
+    mlProbability,
+    mlPoints: effectiveMlBoost,
+    unwrappedLinks,
+    salaryAssessment,
     categoryScores,
     findings: findings.sort((a, b) => b.weight - a.weight),
     positiveSignals,
     entities,
     domainIntel,
-    recommendations: buildRecommendations(
-      riskLevel,
-      findings,
-      domainIntel,
-      metadata.resolvedCompany
-    ),
+    recommendations: recs.en,
+    recommendationsHi: recs.hi,
     safeReplyTemplate: buildSafeReplyTemplate(
       riskLevel,
       metadata.resolvedCompany,

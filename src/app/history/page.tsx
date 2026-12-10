@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ExternalLink,
+  GitCompareArrows,
   Loader2,
   Search,
   ShieldAlert,
   Trash2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { RiskLevel } from "@/lib/analyzer/types";
@@ -36,6 +38,8 @@ export default function HistoryPage() {
   const [q, setQ] = useState("");
   const [riskFilter, setRiskFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [showCompare, setShowCompare] = useState(false);
 
   const fetchScans = async (query = q, risk = riskFilter, type = typeFilter) => {
     setLoading(true);
@@ -79,11 +83,26 @@ export default function HistoryPage() {
       const res = await fetch(`/api/scans/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
       setScans((prev) => prev.filter((s) => s.id !== id));
+      setSelectedIds((prev) => prev.filter((x) => x !== id));
       toast.success("Scan removed from history.");
     } catch {
       toast.error("Failed to delete scan.");
     }
   };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= 2) {
+        return [prev[1], id];
+      }
+      return [...prev, id];
+    });
+  };
+
+  const comparedScans = selectedIds
+    .map((id) => scans.find((s) => s.id === id))
+    .filter((s): s is ScanSummary => Boolean(s));
 
   return (
     <div className="space-y-6">
@@ -93,17 +112,100 @@ export default function HistoryPage() {
             Scan History &amp; Saved Reports
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Review past job post, email, and offer letter forensic reports saved in the OfferShield database.
+            Review past job post, email, and offer letter forensic reports saved in the OfferShield database, or select any 2 to compare side-by-side.
           </p>
         </div>
-        <Link
-          href="/"
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
-        >
-          <ShieldAlert className="h-4 w-4" />
-          New Forensic Scan
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {selectedIds.length === 2 && (
+            <button
+              type="button"
+              onClick={() => setShowCompare((v) => !v)}
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-4 py-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-500/20 dark:text-indigo-300"
+            >
+              <GitCompareArrows className="h-4 w-4" />
+              {showCompare ? "Hide Comparison" : "Compare Selected (2)"}
+            </button>
+          )}
+          <Link
+            href="/"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-sky-500 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+          >
+            <ShieldAlert className="h-4 w-4" />
+            New Forensic Scan
+          </Link>
+        </div>
       </div>
+
+      {/* Side-by-Side Comparison Panel */}
+      {showCompare && comparedScans.length === 2 && (
+        <section className="rounded-2xl border border-indigo-500/30 bg-indigo-50/60 p-5 shadow-md dark:bg-indigo-950/20">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-indigo-900 dark:text-indigo-200">
+              <GitCompareArrows className="h-4 w-4" />
+              Side-by-Side Offer Risk Comparison
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowCompare(false)}
+              className="rounded-lg p-1 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            {comparedScans.map((c) => {
+              const style = getRiskStyle(c.riskLevel);
+              return (
+                <div
+                  key={c.id}
+                  className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-xs dark:border-slate-800 dark:bg-[#111827]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`rounded border px-2 py-0.5 font-bold ${style.badge}`}>
+                      {c.riskLevel} ({c.riskScore}/100)
+                    </span>
+                    <span className="text-slate-500 dark:text-slate-400">
+                      {c.inputType.replace("_", " ")}
+                    </span>
+                  </div>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    {c.title}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                    <div>
+                      <span className="text-slate-400">Company:</span>{" "}
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        {c.claimedCompany || "N/A"}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-400">Email:</span>{" "}
+                      <strong className="break-all text-slate-800 dark:text-slate-200">
+                        {c.recruiterEmail || "N/A"}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-400">Domain:</span>{" "}
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        {c.recruiterDomain || "N/A"}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-400">Pay:</span>{" "}
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        {c.offeredSalary || "N/A"}
+                      </strong>
+                    </div>
+                  </div>
+                  <p className="pt-1 text-slate-600 dark:text-slate-300">
+                    {c.verdictSummary}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Filter Bar */}
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111827] sm:flex-row sm:items-center">
@@ -178,17 +280,33 @@ export default function HistoryPage() {
         <div className="space-y-3">
           {scans.map((scan) => {
             const style = getRiskStyle(scan.riskLevel);
+            const isChecked = selectedIds.includes(scan.id);
             return (
               <div
                 key={scan.id}
-                className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-slate-300 dark:border-slate-800 dark:bg-[#111827] dark:hover:border-slate-700 sm:flex-row sm:items-center sm:justify-between"
+                className={`flex flex-col gap-4 rounded-2xl border bg-white p-5 shadow-sm transition dark:bg-[#111827] sm:flex-row sm:items-center sm:justify-between ${
+                  isChecked
+                    ? "border-indigo-500 ring-1 ring-indigo-500/40"
+                    : "border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700"
+                }`}
               >
                 <div className="flex items-start gap-4">
-                  <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-[#0b111e]">
-                    <span className={`text-xl font-extrabold ${style.text}`}>
-                      {scan.riskScore}
-                    </span>
-                    <span className="text-[9px] uppercase text-slate-500">Risk</span>
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-[#0b111e]">
+                      <span className={`text-xl font-extrabold ${style.text}`}>
+                        {scan.riskScore}
+                      </span>
+                      <span className="text-[9px] uppercase text-slate-500">Risk</span>
+                    </div>
+                    <label className="inline-flex cursor-pointer items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleSelect(scan.id)}
+                        className="h-3.5 w-3.5 accent-indigo-600"
+                      />
+                      Compare
+                    </label>
                   </div>
 
                   <div className="space-y-1">

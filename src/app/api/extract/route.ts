@@ -1,9 +1,22 @@
 import { NextResponse } from "next/server";
 import { extractTextFromFile, extractTextFromJobUrl } from "@/lib/extractors";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export async function POST(req: Request) {
+  const ip = getClientIp(req);
+  const limit = checkRateLimit(`extract:${ip}`, 25, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many extraction requests. Please wait a minute and retry." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limit.retryAfterSeconds) },
+      }
+    );
+  }
+
   try {
     const contentType = req.headers.get("content-type") || "";
 

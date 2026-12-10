@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ReportView } from "@/components/ReportView";
+import { classifyJobTextProbability } from "@/lib/analyzer/ml-classifier";
+import { assessSalaryRealism } from "@/lib/analyzer/salary";
 import type {
   AiAuditResult,
   AnalysisResult,
@@ -40,6 +42,17 @@ export default async function ReportDetailPage({
   const riskLevel = scan.riskLevel as RiskLevel;
   const detectedInputType = scan.inputType as DetectedInputType;
 
+  const recommendationsHi =
+    riskLevel === "CRITICAL" || riskLevel === "HIGH"
+      ? [
+          "RUK JAYEIN — EK BHI RUPAYA MAT DEIN: Asli companies registration, laptop deposit ya joining ke liye kabhi paise nahi leti.",
+          `Company ke official careers portal par jaakar khud verify karein (${scan.claimedCompany || "Employer"}).`,
+          "Agar paise ya ID share kar chuke hain toh turant Cybercrime Helpline 1930 par call karein aur cybercrime.gov.in par report karein.",
+        ]
+      : [
+          "Koi bada scam sanket nahi mila, lekin sender email ka domain company ki official site se milakar verify karein.",
+        ];
+
   const result: AnalysisResult = {
     riskScore: scan.riskScore,
     riskLevel,
@@ -60,12 +73,15 @@ export default async function ReportDetailPage({
     resolvedDomain: scan.recruiterDomain,
     resolvedJobTitle: scan.jobTitle,
     resolvedSalary: scan.offeredSalary,
+    mlProbability: classifyJobTextProbability(scan.rawText),
+    salaryAssessment: assessSalaryRealism(scan.rawText, scan.offeredSalary),
     categoryScores,
     findings,
     positiveSignals,
     entities,
     domainIntel,
     recommendations,
+    recommendationsHi,
     safeReplyTemplate: `Subject: Verification Request\n\nHello,\n\nPlease confirm this recruitment communication from an official corporate email domain for ${scan.claimedCompany || "your organization"} without any upfront registration or deposit fees.\n\nRegards,\n[Your Name]`,
     aiAudit,
   };

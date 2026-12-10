@@ -58,6 +58,20 @@ export interface EmailHeaderIntel {
   authFailure: boolean;
 }
 
+export interface UnwrappedLink {
+  shortUrl: string;
+  finalUrl: string;
+  finalDomain: string;
+  hops: number;
+}
+
+export interface SalaryAssessment {
+  parsedAnnualInr: number | null;
+  parsedMonthlyInr: number | null;
+  summary: string;
+  isUnrealistic: boolean;
+}
+
 export interface ExtractedEntities {
   emails: string[];
   domains: string[];
@@ -146,12 +160,17 @@ export interface AnalysisResult {
   resolvedDomain: string | null;
   resolvedJobTitle: string | null;
   resolvedSalary: string | null;
+  mlProbability?: number;
+  mlPoints?: number;
+  unwrappedLinks?: UnwrappedLink[];
+  salaryAssessment?: SalaryAssessment | null;
   categoryScores: CategoryScore[];
   findings: Finding[];
   positiveSignals: PositiveSignal[];
   entities: ExtractedEntities;
   domainIntel: DomainIntel;
   recommendations: string[];
+  recommendationsHi?: string[];
   safeReplyTemplate: string;
   aiAudit?: AiAuditResult | null;
 }

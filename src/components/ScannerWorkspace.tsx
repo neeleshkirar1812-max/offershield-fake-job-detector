@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import {
   FileText,
   Globe,
+  Image as ImageIcon,
   Link2,
   Loader2,
   Mail,
@@ -31,6 +32,8 @@ const MODE_TABS: Array<{
   { value: "RECRUITER_PROFILE", label: "Recruiter Chat / Bio", icon: UserCheck },
 ];
 
+const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "webp", "bmp"]);
+
 export function ScannerWorkspace() {
   const [inputType, setInputType] = useState<InputType>("AUTO");
   const [text, setText] = useState("");
@@ -48,6 +51,7 @@ export function ScannerWorkspace() {
   const [saveToHistory, setSaveToHistory] = useState(true);
 
   const [extracting, setExtracting] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState<number | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
 
   const [scanId, setScanId] = useState<string | null>(null);
@@ -93,12 +97,58 @@ export function ScannerWorkspace() {
     setSourceUrl("");
     setFileName("");
     setUrlInput("");
+    setOcrProgress(null);
     setResult(null);
     setScanId(null);
     setCommunityMatches([]);
   };
 
+  const runImageOcr = async (file: File) => {
+    setExtracting(true);
+    setOcrProgress(0);
+    try {
+      const { createWorker } = await import("tesseract.js");
+      const worker = await createWorker("eng", 1, {
+        logger: (m: { status?: string; progress?: number }) => {
+          if (m.status === "recognizing text" && typeof m.progress === "number") {
+            setOcrProgress(Math.round(m.progress * 100));
+          }
+        },
+      });
+      try {
+        const {
+          data: { text: ocrText },
+        } = await worker.recognize(file);
+        const cleaned = (ocrText || "").trim();
+        if (cleaned.length < 15) {
+          throw new Error(
+            "OCR could not read clear text from this image. Try a sharper screenshot or paste the text directly."
+          );
+        }
+        setText(cleaned);
+        setFileName(file.name);
+        setInputType("OFFER_LETTER");
+        toast.success(
+          `OCR extracted ${cleaned.length.toLocaleString()} characters from ${file.name}`
+        );
+      } finally {
+        await worker.terminate();
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Image OCR failed.");
+    } finally {
+      setExtracting(false);
+      setOcrProgress(null);
+    }
+  };
+
   const handleFileUpload = async (file: File) => {
+    const ext = file.name.split(".").pop()?.toLowerCase() || "";
+    if (IMAGE_EXTS.has(ext) || file.type.startsWith("image/")) {
+      await runImageOcr(file);
+      return;
+    }
+
     setExtracting(true);
     try {
       const formData = new FormData();
@@ -109,7 +159,9 @@ export function ScannerWorkspace() {
       setText(data.text);
       setFileName(data.fileName || file.name);
       if (data.suggestedInputType) setInputType(data.suggestedInputType);
-      toast.success(`Extracted ${data.charCount.toLocaleString()} characters from ${file.name}`);
+      toast.success(
+        `Extracted ${data.charCount.toLocaleString()} characters from ${file.name}`
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "File extraction failed.");
     } finally {
@@ -143,7 +195,9 @@ export function ScannerWorkspace() {
   const handleAnalyze = async (e: React.FormEvent) => {
     e.preventDefault();
     if (text.trim().length < 20) {
-      toast.error("Please paste at least 20 characters or upload a document to analyze.");
+      toast.error(
+        "Please paste at least 20 characters or upload a document/screenshot to analyze."
+      );
       return;
     }
 
@@ -171,7 +225,9 @@ export function ScannerWorkspace() {
       setResult(data.result);
       setScanId(data.scanId);
       setCommunityMatches(data.communityMatches || []);
-      toast.success(`Scan complete: Risk Score ${data.result.riskScore}/100 (${data.result.riskLevel})`);
+      toast.success(
+        `Scan complete: Risk Score ${data.result.riskScore}/100 (${data.result.riskLevel})`
+      );
 
       setTimeout(() => {
         reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -192,24 +248,24 @@ export function ScannerWorkspace() {
           <div className="max-w-2xl space-y-2.5">
             <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-700 dark:text-sky-300">
               <ShieldAlert className="h-3.5 w-3.5" />
-              Built for Freshers &amp; Job Seekers
+              Built for Freshers &amp; Job Seekers • EN + Hinglish
             </div>
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
               Detect Fake Job Offers Before You Pay a Rupee
             </h1>
             <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              Paste any job posting, recruiter email (including headers), WhatsApp/Telegram pitch, or upload an offer letter (PDF / DOCX / EML). OfferShield inspects registration-fee traps, spoofed domains, salary anomalies, and live DNS/RDAP age to calculate a transparent 0–100 risk score.
+              Paste any job posting, recruiter email (with headers), WhatsApp/Telegram pitch, or upload an offer letter (PDF / DOCX / EML / Screenshot PNG-JPG). OfferShield inspects registration-fee traps, spoofed domains, salary anomalies, redirect links, and live DNS/RDAP age.
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-3 text-center sm:shrink-0">
             <div className="rounded-xl border border-sky-200 bg-white/90 px-4 py-3 shadow-sm dark:border-sky-500/20 dark:bg-[#090d16]/85">
               <p className="text-lg font-extrabold text-sky-600 dark:text-sky-400">7-Axis</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Scam Vectors</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">NLP + Rules</p>
             </div>
             <div className="rounded-xl border border-emerald-200 bg-white/90 px-4 py-3 shadow-sm dark:border-emerald-500/20 dark:bg-[#090d16]/85">
-              <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">30+</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Brand Guards</p>
+              <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">OCR</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">PDF &amp; Images</p>
             </div>
             <div className="rounded-xl border border-amber-200 bg-white/90 px-4 py-3 shadow-sm dark:border-amber-500/20 dark:bg-[#090d16]/85">
               <p className="text-lg font-extrabold text-amber-600 dark:text-amber-400">Live</p>
@@ -286,7 +342,7 @@ export function ScannerWorkspace() {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,.docx,.eml,.txt,.md"
+              accept=".pdf,.docx,.eml,.txt,.md,.png,.jpg,.jpeg,.webp,.bmp"
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -305,7 +361,11 @@ export function ScannerWorkspace() {
               ) : (
                 <Upload className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
               )}
-              Upload PDF / DOCX / EML
+              <span>
+                {ocrProgress !== null
+                  ? `Running OCR (${ocrProgress}%)`
+                  : "Upload PDF / DOCX / EML / Image"}
+              </span>
             </button>
             <button
               type="button"
@@ -327,6 +387,25 @@ export function ScannerWorkspace() {
             )}
           </div>
         </div>
+
+        {/* OCR Progress Bar */}
+        {ocrProgress !== null && (
+          <div className="space-y-1.5 rounded-xl border border-sky-500/30 bg-sky-50 p-3 dark:bg-sky-950/20">
+            <div className="flex items-center justify-between text-xs font-medium text-sky-700 dark:text-sky-300">
+              <span className="inline-flex items-center gap-1.5">
+                <ImageIcon className="h-3.5 w-3.5" />
+                Extracting offer letter / screenshot text in browser (Tesseract OCR)...
+              </span>
+              <span className="font-mono">{ocrProgress}%</span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-sky-200 dark:bg-slate-800">
+              <div
+                className="h-full rounded-full bg-sky-600 transition-all dark:bg-sky-400"
+                style={{ width: `${ocrProgress}%` }}
+              />
+            </div>
+          </div>
+        )}
 
         {/* Optional URL Importer */}
         {showUrlImport && (
@@ -360,7 +439,7 @@ export function ScannerWorkspace() {
         >
           <div className="mb-1.5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>
-              Paste Offer Letter, Recruiter Email (with Headers), Job Post, or Drop a `.pdf`/`.docx`/`.eml` file
+              Paste Offer Letter, Email (with Headers), Job Post, or Drop `.pdf`/`.docx`/`.eml`/`.png`/`.jpg`
             </span>
             <span className="font-mono">
               {fileName ? `File: ${fileName} • ` : ""}
@@ -371,7 +450,7 @@ export function ScannerWorkspace() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={10}
-            placeholder={`Paste the suspicious job post, offer letter, or email here...\n\nExample:\n"Congratulations! You are selected without interview. Pay ₹2,450 refundable registration & laptop security deposit via UPI within 3 hours..."`}
+            placeholder={`Paste the suspicious job post, offer letter, or email here...\n\nSupports English & Hinglish (e.g. "Pay ₹2,450 refundable registration fee via UPI", "Fees jama karo bina interview direct joining")`}
             className="w-full rounded-xl border border-slate-300 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none dark:border-slate-700/80 dark:bg-[#0b111e] dark:text-slate-100 dark:placeholder:text-slate-500 sm:text-sm"
           />
         </div>
@@ -438,7 +517,7 @@ export function ScannerWorkspace() {
                 onChange={(e) => setPerformLiveLookups(e.target.checked)}
                 className="h-4 w-4 rounded border-slate-300 bg-white accent-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:accent-sky-500"
               />
-              <span>Live DNS (MX/SPF/DMARC) &amp; RDAP Domain Age</span>
+              <span>Live DNS, RDAP Age &amp; Short-URL Unwrapping</span>
             </label>
             <label className="inline-flex cursor-pointer items-center gap-2">
               <input

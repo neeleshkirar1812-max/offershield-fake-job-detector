@@ -1,6 +1,7 @@
 import dns from "node:dns/promises";
 import { extractRegistrableDomain, FREE_WEBMAIL_DOMAINS } from "./analyzer/brands";
-import type { DomainIntel } from "./analyzer/types";
+import type { DomainIntel, UnwrappedLink } from "./analyzer/types";
+import { assertSafePublicUrl } from "./ssrf";
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -56,6 +57,60 @@ async function lookupRdapCreationDate(
   } catch {
     return { createdAt: null, ageDays: null };
   }
+}
+
+export async function unwrapShortenedUrls(
+  shortUrls: string[]
+): Promise<UnwrappedLink[]> {
+  const targets = shortUrls.slice(0, 3);
+  const results: UnwrappedLink[] = [];
+
+  for (const shortUrl of targets) {
+    try {
+      let current = (await assertSafePublicUrl(shortUrl)).toString();
+      let hops = 0;
+
+      for (let i = 0; i < 4; i++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 2000);
+        try {
+          const res = await fetch(current, {
+            method: "HEAD",
+            redirect: "manual",
+            signal: controller.signal,
+            headers: { "User-Agent": "OfferShield-LinkInspector/1.0" },
+          });
+          clearTimeout(timer);
+
+          if (res.status >= 300 && res.status < 400) {
+            const loc = res.headers.get("location");
+            if (!loc) break;
+            const nextUrl = new URL(loc, current).toString();
+            current = (await assertSafePublicUrl(nextUrl)).toString();
+            hops += 1;
+            continue;
+          }
+          break;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      if (hops > 0) {
+        const finalHost = new URL(current).hostname.toLowerCase().replace(/^www\./, "");
+        results.push({
+          shortUrl,
+          finalUrl: current,
+          finalDomain: finalHost,
+          hops,
+        });
+      }
+    } catch {
+      // Skip unreachable or blocked URLs gracefully
+    }
+  }
+
+  return results;
 }
 
 export async function runLiveDomainLookup(

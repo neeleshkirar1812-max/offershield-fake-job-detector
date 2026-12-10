@@ -1,6 +1,5 @@
-import dns from "node:dns/promises";
-import net from "node:net";
 import type { InputType } from "./analyzer/types";
+import { assertSafePublicUrl } from "./ssrf";
 
 export interface ExtractionOutput {
   text: string;
@@ -59,7 +58,6 @@ export function parseRawEml(rawEml: string): string {
   }
 
   let cleanBody = bodyBlock;
-  // Handle basic multipart MIME boundary or quoted-printable HTML
   const boundaryMatch = headerBlock.match(/boundary="?([^";\r\n]+)"?/i);
   if (boundaryMatch?.[1]) {
     const parts = bodyBlock.split(`--${boundaryMatch[1]}`);
@@ -116,7 +114,7 @@ export async function extractTextFromFile(
     const cleaned = (Array.isArray(text) ? text.join("\n") : text || "").trim();
     if (!cleaned) {
       throw new Error(
-        "No selectable text was found in this PDF (it may be a scanned image). Please copy-paste the text or upload a text-based PDF/DOCX."
+        "No selectable text was found in this PDF (it may be a scanned image). Please upload a screenshot image (.png/.jpg) for automatic OCR or copy-paste the text."
       );
     }
     return {
@@ -143,99 +141,68 @@ export async function extractTextFromFile(
   }
 
   throw new Error(
-    `Unsupported file format (.${ext || "unknown"}). Supported formats: .pdf, .docx, .eml, .txt`
+    `Unsupported file format (.${ext || "unknown"}). Supported server formats: .pdf, .docx, .eml, .txt (images .png/.jpg/.webp run OCR in browser).`
   );
-}
-
-function isPrivateIp(ip: string): boolean {
-  if (net.isIPv4(ip)) {
-    const parts = ip.split(".").map(Number);
-    if (parts[0] === 10) return true;
-    if (parts[0] === 127) return true;
-    if (parts[0] === 0) return true;
-    if (parts[0] === 169 && parts[1] === 254) return true;
-    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
-    if (parts[0] === 192 && parts[1] === 168) return true;
-    if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) return true;
-    return false;
-  }
-  if (net.isIPv6(ip)) {
-    const lower = ip.toLowerCase();
-    return (
-      lower === "::1" ||
-      lower.startsWith("fc") ||
-      lower.startsWith("fd") ||
-      lower.startsWith("fe80")
-    );
-  }
-  return true;
 }
 
 export async function extractTextFromJobUrl(
   rawUrl: string
 ): Promise<ExtractionOutput> {
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl.trim());
-  } catch {
-    throw new Error("Invalid URL format. Please include https://");
-  }
+  let currentUrl = (await assertSafePublicUrl(rawUrl)).toString();
+  const maxRedirects = 4;
 
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    throw new Error("Only http:// and https:// URLs are supported.");
-  }
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    try {
+      const response = await fetch(currentUrl, {
+        signal: controller.signal,
+        redirect: "manual",
+        headers: {
+          "User-Agent": "OfferShield-JobScamScanner/1.0 (+https://localhost)",
+          Accept: "text/html, text/plain",
+        },
+      });
+      clearTimeout(timer);
 
-  const host = parsed.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) {
-    throw new Error("Local or internal network URLs are blocked for safety.");
-  }
+      if (response.status >= 300 && response.status < 400) {
+        const loc = response.headers.get("location");
+        if (!loc) {
+          throw new Error("Redirect response missing destination URL.");
+        }
+        const resolvedLoc = new URL(loc, currentUrl).toString();
+        currentUrl = (await assertSafePublicUrl(resolvedLoc)).toString();
+        continue;
+      }
 
-  if (net.isIP(host) && isPrivateIp(host)) {
-    throw new Error("Private IP addresses cannot be scanned.");
-  }
+      if (!response.ok) {
+        throw new Error(`Target site responded with HTTP ${response.status}.`);
+      }
 
-  const resolved = await dns.lookup(host, { all: true }).catch(() => []);
-  if (resolved.some((r) => isPrivateIp(r.address))) {
-    throw new Error("URL resolves to a restricted private IP address.");
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 7000);
-  try {
-    const response = await fetch(parsed.toString(), {
-      signal: controller.signal,
-      headers: {
-        "User-Agent": "OfferShield-JobScamScanner/1.0 (+https://localhost)",
-        Accept: "text/html, text/plain",
-      },
-    });
-    clearTimeout(timer);
-
-    if (!response.ok) {
-      throw new Error(`Target site responded with HTTP ${response.status}.`);
-    }
-
-    const html = (await response.text()).slice(0, 500_000);
-    const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-    const bodyText = stripHtmlTags(html);
-    const combined = `${titleMatch?.[1] ? `Page Title: ${titleMatch[1].trim()}\n` : ""}Source URL: ${parsed.toString()}\n\n${bodyText}`.slice(
-      0,
-      15000
-    );
-
-    if (combined.length < 40) {
-      throw new Error(
-        "The page returned very little readable text (it may require login or JavaScript rendering). Please copy-paste the job description directly."
+      const html = (await response.text()).slice(0, 500_000);
+      const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+      const bodyText = stripHtmlTags(html);
+      const combined = `${titleMatch?.[1] ? `Page Title: ${titleMatch[1].trim()}\n` : ""}Source URL: ${currentUrl}\n\n${bodyText}`.slice(
+        0,
+        15000
       );
-    }
 
-    return {
-      text: combined,
-      suggestedInputType: "JOB_POST",
-      sourceUrl: parsed.toString(),
-      charCount: combined.length,
-    };
-  } finally {
-    clearTimeout(timer);
+      if (combined.length < 40) {
+        throw new Error(
+          "The page returned very little readable text (it may require login or JavaScript rendering). Please copy-paste the job description or upload a screenshot."
+        );
+      }
+
+      return {
+        text: combined,
+        suggestedInputType: "JOB_POST",
+        sourceUrl: currentUrl,
+        charCount: combined.length,
+      };
+    } finally {
+      clearTimeout(timer);
+    }
   }
+
+  throw new Error("Too many HTTP redirects while fetching job posting URL.");
 }

@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { analyzeTextSync } from "../src/lib/analyzer/engine";
+import { classifyJobTextProbability } from "../src/lib/analyzer/ml-classifier";
+import { assessSalaryRealism } from "../src/lib/analyzer/salary";
+import { parseRawEml } from "../src/lib/extractors";
 import { SAMPLE_CASES } from "../src/lib/samples";
 
 test("detects critical scam patterns in all scam sample cases", () => {
@@ -104,5 +107,189 @@ test("catches obfuscated fee keywords while ignoring normal text", () => {
   const codes = new Set(result.findings.map((f) => f.ruleCode));
   assert.ok(codes.has("PAY_OBFUSCATED_FEE"));
   assert.ok(result.riskScore >= 68);
+});
+
+test("detects Hinglish job scam patterns across payment, process, and urgency", () => {
+  const result = analyzeTextSync({
+    text: `Badhai ho! Aapka bina interview seedha joining ke liye selection hua hai.
+Ghar baithe kamao ₹5000 rozana. Aaj hi pay karo aur fees jama karo ₹1499 UPI se warna seat cancel ho jayegi.
+Jankari ke liye message karo on WhatsApp +91-9876543210 aur Aadhar aur bank details bhejo.`,
+    recruiterEmail: "hrdesk@gmail.com",
+  });
+
+  const codes = new Set(result.findings.map((f) => f.ruleCode));
+  assert.ok(codes.has("PAY_REG_FEE"));
+  assert.ok(codes.has("OFF_NO_INTERVIEW"));
+  assert.ok(codes.has("URG_ARTIFICIAL_DEADLINE"));
+  assert.ok(codes.has("OFF_MESSAGING_APP"));
+  assert.ok(codes.has("DOC_SENSITIVE_PII_PREJOIN"));
+  assert.equal(result.riskLevel, "CRITICAL");
+  assert.ok(result.riskScore >= 85);
+});
+
+test("Hinglish negation guard skips anti-scam disclaimers in Hinglish", () => {
+  const result = analyzeTextSync({
+    text: `Humari official hiring team kabhi nahi maangti koi bhi registration fee ya joining amount.
+Selection strictly technical interview aur coding test ke basis par hoga.`,
+    recruiterEmail: "careers@acmesoftwarelabs.com",
+  });
+
+  const paymentFindings = result.findings.filter(
+    (f) => f.category === "payment_demand"
+  );
+  assert.equal(paymentFindings.length, 0);
+  assert.equal(result.riskLevel, "LOW");
+});
+
+test("assessSalaryRealism normalizes daily WFH rates and flags unrealistic low-barrier pay", () => {
+  const highDaily = assessSalaryRealism(
+    "Easy data entry typing job from home, no skills required, earn ₹4,000 per day!"
+  );
+  assert.ok(highDaily);
+  assert.equal(highDaily.isUnrealistic, true);
+  assert.equal(highDaily.parsedMonthlyInr, 104000);
+  assert.equal(highDaily.parsedAnnualInr, 1248000);
+  assert.match(highDaily.summary, /unrealistic/i);
+});
+
+test("assessSalaryRealism treats legitimate engineering LPA offers as realistic", () => {
+  const legitSwe = assessSalaryRealism(
+    "Software Engineer role requiring B.Tech Computer Science and coding assessment. Compensation: 12 LPA fixed CTC.",
+    "12 LPA"
+  );
+  assert.ok(legitSwe);
+  assert.equal(legitSwe.isUnrealistic, false);
+  assert.equal(legitSwe.parsedMonthlyInr, 100000);
+  assert.equal(legitSwe.parsedAnnualInr, 1200000);
+});
+
+test("assessSalaryRealism converts weekly USD offers and flags part-time outliers", () => {
+  const usdScam = assessSalaryRealism(
+    "Copy paste part time work, no experience needed, get paid $800 per week via USDT."
+  );
+  assert.ok(usdScam);
+  assert.equal(usdScam.isUnrealistic, true);
+  assert.ok((usdScam.parsedMonthlyInr ?? 0) >= 250000);
+});
+
+test("detects cross-document brand contradiction in cloned offer letters", () => {
+  const result = analyzeTextSync({
+    text: `APPOINTMENT LETTER — Tata Consultancy Services (TCS)
+Dear Candidate,
+We are pleased to offer you the position of Software Trainee.
+For onboarding confirmation, contact the Infosys Limited HR coordination desk below.`,
+    inputType: "OFFER_LETTER",
+    recruiterEmail: "onboarding@randomrecruit.xyz",
+  });
+
+  const codes = new Set(result.findings.map((f) => f.ruleCode));
+  assert.ok(codes.has("DOC_BRAND_CONTRADICTION"));
+  assert.ok(codes.has("DOC_GENERIC_SALUTATION"));
+});
+
+test("flags common scam spelling typos in fake offer communications", () => {
+  const result = analyzeTextSync({
+    text: `Congratualtions! Your salery is finalized. Please send verfication documnts immediatly for refunable registartion.`,
+    recruiterEmail: "hr@randomdesk.xyz",
+  });
+
+  const codes = new Set(result.findings.map((f) => f.ruleCode));
+  assert.ok(codes.has("DOC_SCAM_TYPOS"));
+});
+
+test("flags unwrapped shortened links resolving to lookalike or risky TLD domains", () => {
+  const result = analyzeTextSync(
+    {
+      text: `Congratulations on your Infosys selection. Complete verification at https://bit.ly/3infy-portal today.`,
+      claimedCompany: "Infosys",
+      recruiterEmail: "careers@infosys.com",
+    },
+    undefined,
+    [
+      {
+        shortUrl: "https://bit.ly/3infy-portal",
+        finalUrl: "https://infosys-careers.xyz/pay",
+        finalDomain: "infosys-careers.xyz",
+        hops: 2,
+      },
+    ]
+  );
+
+  const codes = new Set(result.findings.map((f) => f.ruleCode));
+  assert.ok(codes.has("OFF_SHORTENED_URL"));
+  assert.ok(codes.has("OFF_UNWRAPPED_PHISHING_URL"));
+  assert.equal(result.unwrappedLinks?.length, 1);
+  assert.ok(result.riskScore >= 60);
+});
+
+test("ML Naive Bayes classifier separates Hinglish/English scams from legit offers", () => {
+  const scamProb = classifyJobTextProbability(
+    "Congratulations selected without interview pay refundable registration fee security deposit via UPI fees jama karo bina interview whatsapp"
+  );
+  const legitProb = classifyJobTextProbability(
+    "Following technical interviews and coding assessment system design round please review fixed ctc basic pay hra provident fund epf official corporate careers portal"
+  );
+
+  assert.ok(scamProb >= 0.8, `Expected scamProb >= 0.8, got ${scamProb}`);
+  assert.ok(legitProb <= 0.35, `Expected legitProb <= 0.35, got ${legitProb}`);
+});
+
+test("analyzeTextSync populates ML confidence metrics and bilingual Hindi/Hinglish recommendations", () => {
+  const scamResult = analyzeTextSync({
+    text: `Congratulations! Selected without interview. Pay refundable registration fee ₹1,999 via UPI today or offer cancelled. Contact WhatsApp.`,
+    claimedCompany: "Wipro",
+    recruiterEmail: "wipro.hr@gmail.com",
+  });
+
+  assert.ok((scamResult.mlProbability ?? 0) >= 0.65);
+  assert.ok((scamResult.mlPoints ?? 0) > 0);
+  assert.ok(scamResult.recommendations.length >= 2);
+  assert.ok((scamResult.recommendationsHi?.length ?? 0) >= 2);
+  const joinedHi = (scamResult.recommendationsHi ?? []).join(" ");
+  assert.ok(joinedHi.includes("1930"));
+  assert.ok(joinedHi.includes("cybercrime.gov.in"));
+});
+
+test("parseRawEml extracts key headers, unfolds headers, and decodes quoted-printable bodies", () => {
+  const rawEml = [
+    'From: "HR Desk" <hr@fake-tcs.xyz>',
+    "Reply-To: recruiter@gmail.com",
+    "Return-Path: <bounce@mailer.xyz>",
+    "Subject: Urgent Offer Letter",
+    "Authentication-Results: mx.google.com;",
+    " spf=fail (sender IP not permitted) dkim=fail",
+    "Content-Type: multipart/alternative; boundary=\"BOUND123\"",
+    "",
+    "--BOUND123",
+    "Content-Type: text/plain; charset=utf-8",
+    "",
+    "Dear Candidate,=20",
+    "Pay fee=3D1500 today.=\r\n Next step here.",
+    "--BOUND123--",
+  ].join("\r\n");
+
+  const parsed = parseRawEml(rawEml);
+  assert.match(parsed, /^From: "HR Desk" <hr@fake-tcs\.xyz>/m);
+  assert.match(parsed, /^Reply-To: recruiter@gmail\.com/m);
+  assert.match(parsed, /spf=fail \(sender IP not permitted\) dkim=fail/);
+  assert.ok(parsed.includes("Pay fee=1500 today. Next step here."));
+});
+
+test("verified enterprise domain + anti-scam disclaimer + realistic LPA stays LOW risk", () => {
+  const result = analyzeTextSync({
+    text: `Infosys Limited — Offer of Employment (Ref: INFY-2026-9081)
+Following technical round and system design panel interview, we are pleased to offer you Software Engineer (Fixed CTC 8.5 LPA, basic pay, HRA, EPF, gratuity, probation period 6 months).
+Infosys never charges any fee at any stage of recruitment.`,
+    inputType: "OFFER_LETTER",
+    claimedCompany: "Infosys",
+    recruiterEmail: "talent@infosys.com",
+  });
+
+  assert.equal(result.riskLevel, "LOW");
+  assert.ok(result.riskScore < 20);
+  assert.equal(result.salaryAssessment?.isUnrealistic, false);
+  const posIds = new Set(result.positiveSignals.map((p) => p.id));
+  assert.ok(posIds.has("POS_VERIFIED_BRAND_DOMAIN"));
+  assert.ok(posIds.has("POS_ANTI_SCAM_POLICY"));
 });
 
